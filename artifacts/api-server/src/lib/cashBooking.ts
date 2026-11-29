@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { and, eq, inArray } from "drizzle-orm";
 import {
   db,
   storeOrders,
@@ -40,7 +41,22 @@ export interface CashBookingInput {
   phone?: string | null;
   /** Optional negotiated total in minor units; defaults to the catalog price. */
   total_minor?: number | null;
+  /**
+   * Where the money was taken. "cash" (default) is a sale staff recorded at the
+   * desk; "ezzy" is a sale paid in the Ezzy app, which then asks us to hold the
+   * place and issue the voucher. Stored in the Stripe placeholder columns, so
+   * no schema change is needed.
+   */
+  channel?: "cash" | "ezzy";
+  /** The channel's own order reference (Ezzy: the DL- code). Makes a retry safe: the same reference never books twice. */
+  reference?: string | null;
+  /** False to skip emailing the voucher PDF (the channel shows the voucher itself). */
+  notify?: boolean;
 }
+
+/** The value kept in `stripe_payment_method_id` for a sale made through a partner channel. */
+export const channelKey = (channel: string, reference: string): string =>
+  `${channel}:${reference.trim()}`;
 
 export type CashBookingError =
   | "invalid_buyer"
@@ -115,8 +131,39 @@ export async function createCashBooking(
   const visitDate = datable ? (input.visit_date ?? null) : null;
   // No date is fine: the voucher is issued undated and the client calls to pick one.
 
-  const productName = nameFor(sel);
+  const channel = input.channel ?? "cash";
+  const reference = input.reference?.trim() || null;
+  if (channel !== "cash" && !reference) return { error: "invalid_selection" };
+  const paymentKey = channel === "cash" ? "cash" : channelKey(channel, reference!);
+  const productName = channel === "ezzy" ? `${nameFor(sel)} · via Ezzy` : nameFor(sel);
   const currency = SETTINGS.currency;
+
+  // A retried request from a partner channel returns the booking already made.
+  if (channel !== "cash") {
+    const [existing] = await db
+      .select()
+      .from(storeOrders)
+      .where(eq(storeOrders.stripePaymentMethodId, paymentKey));
+    if (existing) {
+      const [voucher] = await db
+        .select()
+        .from(storeVouchers)
+        .where(eq(storeVouchers.orderId, existing.id));
+      if (existing.status !== "paid" || !voucher) return { error: "invalid_selection" };
+      return {
+        ok: true,
+        order_id: existing.id,
+        order_number: existing.orderNumber ?? null,
+        voucher_code: voucher.code,
+        total_minor: existing.totalMinor,
+        currency: existing.currency,
+        product_name: existing.productName,
+        pax: existing.dayPassPax ?? pax,
+        visit_date: existing.dayPassVisitDate ?? null,
+        emailed: false,
+      };
+    }
+  }
 
   const outcome = await db.transaction(async (tx) => {
     if (visitDate) {
@@ -148,8 +195,8 @@ export async function createCashBooking(
         installments: 1,
         paidInstalments: 1,
         status: "paid",
-        stripeCustomerId: "cash",
-        stripePaymentMethodId: "cash",
+        stripeCustomerId: channel,
+        stripePaymentMethodId: paymentKey,
         dayPassPax: pax,
         dayPassVisitDate: visitDate,
       })
@@ -186,7 +233,7 @@ export async function createCashBooking(
 
   const { order, voucher } = outcome;
   let emailed = false;
-  if (email) {
+  if (email && input.notify !== false) {
     try {
       await sendIssuedVoucherEmail({
         to: email,
@@ -211,4 +258,42 @@ export async function createCashBooking(
     visit_date: visitDate,
     emailed,
   };
+}
+
+export type ChannelCancelResult =
+  | { ok: true; already: boolean; order_id: string }
+  | { error: "not_found" };
+
+/**
+ * A partner channel cancels a booking it made (the guest was refunded there).
+ * Frees the calendar place, cancels the order and voids the voucher. No account
+ * credit is posted: the money never came to us. Safe to call twice.
+ */
+export async function cancelChannelBooking(
+  channel: string,
+  reference: string,
+): Promise<ChannelCancelResult> {
+  const [order] = await db
+    .select()
+    .from(storeOrders)
+    .where(eq(storeOrders.stripePaymentMethodId, channelKey(channel, reference)));
+  if (!order) return { error: "not_found" };
+  if (order.status === "cancelled") return { ok: true, already: true, order_id: order.id };
+
+  await db.transaction(async (tx) => {
+    await tx
+      .update(dayPassBookings)
+      .set({ status: "cancelled", cancelledAt: new Date(), updatedAt: new Date() })
+      .where(and(eq(dayPassBookings.orderId, order.id), eq(dayPassBookings.status, "booked")));
+    await tx
+      .update(storeOrders)
+      .set({ status: "cancelled", updatedAt: new Date() })
+      .where(eq(storeOrders.id, order.id));
+    await tx
+      .update(storeVouchers)
+      .set({ status: "cancelled" })
+      .where(and(eq(storeVouchers.orderId, order.id), inArray(storeVouchers.status, ["active", "pending"])));
+  });
+  logger.info({ orderId: order.id, channel }, "Partner channel cancelled a day-pass booking");
+  return { ok: true, already: false, order_id: order.id };
 }

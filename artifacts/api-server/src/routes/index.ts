@@ -15,6 +15,7 @@ import emailRouter from "./email";
 import menuRouter from "./menu";
 import corporateLunchRouter from "./corporateLunch";
 import chatOrdersRouter from "./chatOrders";
+import partnerBookingsRouter from "./partnerBookings";
 
 const router: IRouter = Router();
 
@@ -34,5 +35,6 @@ router.use(emailRouter);
 router.use(menuRouter);
 router.use(corporateLunchRouter);
 router.use(chatOrdersRouter);
+router.use(partnerBookingsRouter);
 
 export default router;
