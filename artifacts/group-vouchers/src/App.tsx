@@ -32,6 +32,8 @@ import { AdminInbox } from "@/pages/admin/inbox";
 import AdminEmailAudiences from "@/pages/admin/email-audiences";
 import AdminEmailCampaigns from "@/pages/admin/email-campaigns";
 import AdminCorporateLunch from "@/pages/admin/corporate-lunch";
+import AdminFestive from "@/pages/admin/festive";
+import Preorder from "@/pages/preorder";
 import AdminLunchCalendar from "@/pages/admin/lunch-calendar";
 
 const queryClient = new QueryClient();
@@ -239,6 +241,7 @@ function Router() {
         <Menu variant="festive" />
       </Route>
       <Route path="/corporate-lunch" component={CorporateLunch} />
+      <Route path="/preorder/:code" component={Preorder} />
       <Route path="/group/:statusToken" component={GroupDashboard} />
       <Route path="/pay/:payToken" component={PayLine} />
       <Route path="/pay/:payToken/done" component={PayDone} />
@@ -247,6 +250,11 @@ function Router() {
       <Route path="/admin">
         <ProtectedAdmin>
           <AdminOverview />
+        </ProtectedAdmin>
+      </Route>
+      <Route path="/admin/festive">
+        <ProtectedAdmin>
+          <AdminFestive />
         </ProtectedAdmin>
       </Route>
       <Route path="/admin/orders">

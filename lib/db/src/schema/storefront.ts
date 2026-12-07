@@ -9,6 +9,7 @@ import {
   date,
   index,
   primaryKey,
+  jsonb,
 } from "drizzle-orm/pg-core";
 
 /**
@@ -58,6 +59,12 @@ export const storeOrders = pgTable(
     // Payment Element). Null for storefront orders. The column is added at
     // startup by ensureChatOrderSchema() so no manual migration is needed.
     checkoutSessionId: text("checkout_session_id"),
+    // Ticketed events: the guests' pre-order (e.g. main course → count) and
+    // when the one pre-order reminder went out. Added at startup.
+    eventPreorder: jsonb("event_preorder").$type<Record<string, number>>(),
+    eventPreorderRemindedAt: timestamp("event_preorder_reminded_at", {
+      withTimezone: true,
+    }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

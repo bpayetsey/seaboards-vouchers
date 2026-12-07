@@ -5,6 +5,7 @@ import { getStripeSync } from "./lib/stripeClient";
 import { dispatchDueCampaigns } from "./lib/whatsappCampaigns";
 import { releaseStaleReservedCredit } from "./lib/storefront";
 import { sendDueVisitReminders } from "./lib/dayPass";
+import { sendDuePreorderReminders } from "./lib/eventPreorder";
 import { ensureChatOrderSchema } from "./lib/chatOrders";
 
 const rawPort = process.env["PORT"];
@@ -163,6 +164,10 @@ async function reminderSweepTick(): Promise<void> {
     const sent = await sendDueVisitReminders();
     if (sent > 0) {
       logger.info({ sent }, "Sent day-pass visit reminders");
+    }
+    const preorderSent = await sendDuePreorderReminders();
+    if (preorderSent > 0) {
+      logger.info({ sent: preorderSent }, "Sent event pre-order reminders");
     }
   } catch (err) {
     logger.error({ err }, "Day-pass visit reminder sweep failed");

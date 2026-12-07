@@ -389,6 +389,15 @@ export const StorefrontDayPassPricing = {
   per_person: 'per_person',
 } as const;
 
+/**
+ * Events only — a course each guest chooses ahead, by the deadline
+ */
+export type StorefrontDayPassPreorder = {
+  label: string;
+  deadline: string;
+  options: string[];
+};
+
 export interface StorefrontDayPass {
   id: string;
   name: string;
@@ -419,6 +428,10 @@ export interface StorefrontDayPass {
   seatsLeft?: number;
   /** Events only — per-guest price when paying in euros */
   eurRate?: number;
+  /** Events only — start time on the event date (HH:MM, resort time) */
+  startTime?: string;
+  /** Events only — a course each guest chooses ahead, by the deadline */
+  preorder?: StorefrontDayPassPreorder;
 }
 
 export interface StorefrontConfig {

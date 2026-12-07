@@ -144,6 +144,7 @@ export * from './storefrontCatalogItem';
 export * from './storefrontConfig';
 export * from './storefrontDayPass';
 export * from './storefrontDayPassExtension';
+export * from './storefrontDayPassPreorder';
 export * from './storefrontDayPassPricing';
 export * from './storefrontGift';
 export * from './storeInstallmentSummary';

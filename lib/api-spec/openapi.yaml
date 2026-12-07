@@ -3777,6 +3777,22 @@ components:
         eurRate:
           type: number
           description: Events only — per-guest price when paying in euros
+        startTime:
+          type: string
+          description: Events only — start time on the event date (HH:MM, resort time)
+        preorder:
+          type: object
+          description: Events only — a course each guest chooses ahead, by the deadline
+          required: [label, deadline, options]
+          properties:
+            label:
+              type: string
+            deadline:
+              type: string
+            options:
+              type: array
+              items:
+                type: string
     StorefrontConfig:
       type: object
       required:

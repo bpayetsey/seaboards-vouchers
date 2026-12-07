@@ -32,6 +32,7 @@ const NAV = [
   { href: "/admin/orders", label: "Orders & Payments", icon: Receipt },
   { href: "/admin/group-orders", label: "Group Orders", icon: Users },
   { href: "/admin/calendar", label: "Day-Pass Calendar", icon: CalendarDays },
+  { href: "/admin/festive", label: "Festive Pre-orders", icon: UtensilsCrossed },
   { href: "/admin/corporate-lunch", label: "Corporate Lunch", icon: UtensilsCrossed },
   { href: "/admin/lunch-calendar", label: "Lunch Calendar", icon: CalendarDays },
   { href: "/admin/cash-booking", label: "Cash Booking", icon: Banknote },

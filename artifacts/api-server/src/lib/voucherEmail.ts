@@ -1,4 +1,5 @@
 import { RESORT, REDEMPTION_WINDOW } from "@workspace/voucher-content";
+import { getPreorder, preorderUrl, formatDeadline } from "./eventPreorder";
 import { resolveVoucherByCode, buildVoucherPdf } from "./voucherPdf";
 import { sendEmail } from "./sendgridClient";
 import { logger } from "./logger";
@@ -65,6 +66,14 @@ export async function sendIssuedVoucherEmail({
   // Event vouchers carry their own title/tagline instead of the Jubilee offer.
   const offerTitle = voucher.title ?? RESORT.offerTitle;
   const tagline = voucher.tagline ?? RESORT.jubileeTagline;
+  // Event bookings: ask the guests to choose their pre-order (e.g. main course).
+  const pre = voucher.kind === "event" ? await getPreorder(code) : null;
+  const preUrl = pre && pre.open ? preorderUrl(code) : null;
+  const preLabel = pre?.label.toLowerCase() ?? "";
+  const preText =
+    pre && preUrl
+      ? `Please choose the ${preLabel} for each of your ${pre.guests} guest${pre.guests === 1 ? "" : "s"} by ${formatDeadline(pre.deadline)}: ${preUrl}`
+      : "";
 
   const text = [
     `Hello ${greetingName},`,
@@ -74,6 +83,7 @@ export async function sendIssuedVoucherEmail({
     `Voucher code: ${code}`,
     `Validity: ${validity}`,
     "",
+    ...(preText ? [preText, ""] : []),
     "Your voucher is attached to this email as a PDF.",
     downloadUrl ? `You can also download it any time here: ${downloadUrl}` : "",
     "",
@@ -95,6 +105,12 @@ export async function sendIssuedVoucherEmail({
         <div style="font-size:24px; font-weight:bold; color:#1F3A5F; margin:6px 0;">${escapeHtml(code)}</div>
         <div style="font-size:13px; color:#21211f;">${escapeHtml(validity)}</div>
       </div>
+      ${
+        pre && preUrl
+          ? `<p>Please choose the <strong>${escapeHtml(preLabel)}</strong> for each of your ${pre.guests} guest${pre.guests === 1 ? "" : "s"} by <strong>${escapeHtml(formatDeadline(pre.deadline))}</strong>.</p>
+      <p style="margin:20px 0;"><a href="${escapeHtml(preUrl)}" style="display:inline-block;background:#1F3A5F;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:8px;font-size:15px;font-weight:bold;">Choose your ${escapeHtml(preLabel)}</a></p>`
+          : ""
+      }
       <p>Your voucher is attached to this email as a PDF.${
         downloadUrl
           ? ` You can also <a href="${escapeHtml(downloadUrl)}" style="color:#B8860B;">download it any time</a>.`

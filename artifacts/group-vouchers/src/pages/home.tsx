@@ -667,6 +667,14 @@ function Storefront({ config }: { config: StorefrontConfig }) {
               </div>
             ) : null}
 
+            {isEvent && selection.option.preorder ? (
+              <p className="text-sm text-muted-foreground">
+                After booking, we&rsquo;ll email you a link to choose each
+                guest&rsquo;s {selection.option.preorder.label.toLowerCase()}.
+                Pre-orders close 72 hours before the dinner.
+              </p>
+            ) : null}
+
             {selection.option.extension && (
               <label className="flex items-center gap-3 rounded-lg border border-border bg-background/60 p-3 cursor-pointer">
                 <input

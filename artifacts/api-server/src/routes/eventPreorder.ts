@@ -1,0 +1,55 @@
+import { Router, type IRouter } from "express";
+import { requireStaff } from "../middlewares/requireStaff";
+import { getPreorder, savePreorder, listEventPreorders } from "../lib/eventPreorder";
+
+const router: IRouter = Router();
+
+const CODE_RE = /^[A-Z0-9-]{6,40}$/;
+
+/** Public: the pre-order for one booking, by its voucher code. */
+router.get("/event-preorder/:code", async (req, res) => {
+  const code = String(req.params.code ?? "").toUpperCase();
+  if (!CODE_RE.test(code)) return res.status(404).json({ error: "Booking not found." });
+  try {
+    const view = await getPreorder(code);
+    if (!view) return res.status(404).json({ error: "Booking not found." });
+    return res.json(view);
+  } catch (err) {
+    req.log.error({ err }, "Failed to load pre-order");
+    return res.status(500).json({ error: "Could not load your booking." });
+  }
+});
+
+/** Public: save the pre-order ({ choices: { option: count } }) before the deadline. */
+router.put("/event-preorder/:code", async (req, res) => {
+  const code = String(req.params.code ?? "").toUpperCase();
+  if (!CODE_RE.test(code)) return res.status(404).json({ error: "Booking not found." });
+  try {
+    const result = await savePreorder(code, req.body?.choices);
+    if ("error" in result) {
+      const status = result.error === "not_found" ? 404 : 400;
+      const message = {
+        not_found: "Booking not found.",
+        closed: "Pre-orders for this event have closed. Please contact us to make a change.",
+        invalid: "Choose one option for every guest.",
+      }[result.error];
+      return res.status(status).json({ error: message });
+    }
+    return res.json(result);
+  } catch (err) {
+    req.log.error({ err }, "Failed to save pre-order");
+    return res.status(500).json({ error: "Could not save your choices. Please try again." });
+  }
+});
+
+/** Staff: per-booking choices and kitchen totals for every event. */
+router.get("/admin/event-preorders", requireStaff, async (req, res) => {
+  try {
+    return res.json({ events: await listEventPreorders() });
+  } catch (err) {
+    req.log.error({ err }, "Failed to list event pre-orders");
+    return res.status(500).json({ error: "Could not load pre-orders." });
+  }
+});
+
+export default router;

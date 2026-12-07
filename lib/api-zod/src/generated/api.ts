@@ -454,7 +454,13 @@ export const GetStorefrontConfigResponse = zod.object({
   "eventDate": zod.string().optional().describe('Set for one-off ticketed events (YYYY-MM-DD). Bookings are fixed to this date.'),
   "eventCapacity": zod.number().optional().describe('Events only — total seats across all bookings'),
   "seatsLeft": zod.number().optional().describe('Events only — seats still available right now'),
-  "eurRate": zod.number().optional().describe('Events only — per-guest price when paying in euros')
+  "eurRate": zod.number().optional().describe('Events only — per-guest price when paying in euros'),
+  "startTime": zod.string().optional().describe('Events only — start time on the event date (HH:MM, resort time)'),
+  "preorder": zod.object({
+  "label": zod.string(),
+  "deadline": zod.string(),
+  "options": zod.array(zod.string())
+}).optional().describe('Events only — a course each guest chooses ahead, by the deadline')
 })),
   "promo_banner": zod.string().describe('Editable promo banner text shown on the storefront and group-order pages. Empty string means hide the banner.\n')
 })

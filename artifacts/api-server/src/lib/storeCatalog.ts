@@ -172,6 +172,13 @@ export interface DayPassOption {
   eventCapacity?: number;
   /** Events only: per-guest price when the buyer chooses to pay in euros. */
   eurRate?: number;
+  /** Events only: start time on the event date (HH:MM, resort time). */
+  startTime?: string;
+  /**
+   * Events only: a course guests choose ahead (one choice per guest), due by
+   * `deadline` (ISO instant). Chosen after booking via the voucher's link.
+   */
+  preorder?: { label: string; deadline: string; options: string[] };
 }
 
 /**
@@ -253,15 +260,28 @@ export const DAY_PASSES: DayPassOption[] = [
     maxChildren: 0,
     childRate: 1250,
     childAges: "all ages",
-    hours: "Thursday 24 December 2026",
+    hours: "Thursday 24 December 2026 · 18:30",
     eventDate: "2026-12-24",
     eventCapacity: 24,
     eurRate: 82,
+    startTime: "18:30",
+    preorder: {
+      label: "Main course",
+      // 72 hours before the 18:30 start.
+      deadline: "2026-12-21T18:30:00+04:00",
+      options: [
+        "Garden Vegetable Wellington",
+        "Slow-Braised Short Rib with Shiitake on Creamy Pomme Purée",
+        "Confit of Duck with Orange Sauce and Sautéed Vegetables",
+        "Pan-Seared Red Snapper and Prawn on Wilted Spinach and Pomme Purée, with Grilled Vegetables",
+      ],
+    },
     desc: "Our festive Christmas Eve set menu at The Seaboards, catered by Ezzy Foods. Seats are limited and prepaid in full to secure your booking.",
     feat: [
       "Welcome drink: Christmas Punch with rum, cinnamon and orange",
       "Four amuse-bouche",
       "Starter, soup, main course and dessert from the festive menu",
+      "Main course pre-ordered per guest by 21 December, 18:30",
       "A bottle of house wine per table: red, white or rosé",
       "SCR 1,250 or €82 per guest, all ages",
     ],

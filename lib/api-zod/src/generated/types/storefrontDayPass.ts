@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { StorefrontDayPassExtension } from './storefrontDayPassExtension';
+import type { StorefrontDayPassPreorder } from './storefrontDayPassPreorder';
 import type { StorefrontDayPassPricing } from './storefrontDayPassPricing';
 
 export interface StorefrontDayPass {
@@ -38,4 +39,8 @@ export interface StorefrontDayPass {
   seatsLeft?: number;
   /** Events only — per-guest price when paying in euros */
   eurRate?: number;
+  /** Events only — start time on the event date (HH:MM, resort time) */
+  startTime?: string;
+  /** Events only — a course each guest chooses ahead, by the deadline */
+  preorder?: StorefrontDayPassPreorder;
 }
