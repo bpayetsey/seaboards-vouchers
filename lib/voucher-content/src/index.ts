@@ -757,3 +757,63 @@ export const BREAKFAST_STYLES: BreakfastStyle[] = [
 ];
 
 export * from "./corporateLunch";
+
+// ── Festive menu: Christmas Eve dinner ──────────────────────────────────────
+
+export const FESTIVE_MENU_TITLE = "Christmas Eve Dinner";
+
+export const FESTIVE_MENU_INTRO =
+  "Thursday 24 December 2026 \u00b7 SCR 1,200 per guest, all ages, with a bottle of house wine per table (red, white or ros\u00e9). Catered by Ezzy Foods at The Seaboards.";
+
+const dish = (name: string, veg = false): MenuItem => (veg ? { name, veg } : { name });
+
+export const FESTIVE_SECTIONS: MenuSection[] = [
+  {
+    title: "Welcome Drink",
+    items: [dish("Christmas Punch with Rum, Cinnamon and Orange")],
+  },
+  {
+    title: "Amuse-Bouche",
+    items: [
+      dish("Cajun-Kissed Prawn Wonton"),
+      dish("Tuna Sashimi with Tobiko and Black Sesame on Crisp Rice Paper"),
+      dish("Golden Tortilla Crisp with Avocado Salsa", true),
+      dish("Seared Steak Crostini with Boursin Cheese and Caramelised Onion"),
+    ],
+  },
+  {
+    title: "Starters",
+    items: [
+      dish("Sesame-Seared Tuna on Avocado Salsa, Topped with Tobiko"),
+      dish("Teriyaki Beef Maki Roll"),
+      dish("Classic Beef Tartare"),
+      dish("Garden Leaves with Fresh Orange, Pomegranate and Red Onion in Citrus Dressing", true),
+    ],
+  },
+  {
+    title: "Soups",
+    items: [
+      dish("Velout\u00e9 of Flame-Grilled Pumpkin"),
+      dish("Rustic Minestrone"),
+      dish("Island Fish Bisque"),
+    ],
+  },
+  {
+    title: "Main Course",
+    items: [
+      dish("Garden Vegetable Wellington", true),
+      dish("Slow-Braised Short Rib with Shiitake on Creamy Pomme Pur\u00e9e"),
+      dish("Confit of Duck with Orange Sauce and Saut\u00e9ed Vegetables"),
+      dish("Pan-Seared Red Snapper and Prawn on Wilted Spinach and Pomme Pur\u00e9e, with Grilled Vegetables"),
+    ],
+  },
+  {
+    title: "Dessert",
+    items: [
+      dish("Vanilla Cr\u00e8me Br\u00fbl\u00e9e"),
+      dish("Traditional Christmas Pudding"),
+      dish("Coconut Panna Cotta with Passion Fruit Coulis"),
+    ],
+  },
+];
+

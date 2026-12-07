@@ -16,9 +16,12 @@ import {
   DAY_PASS_SECTIONS,
   DAY_PASS_DESSERT_NOTE,
   DAY_PASS_BREAKFAST_NOTE,
+  FESTIVE_MENU_TITLE,
+  FESTIVE_MENU_INTRO,
+  FESTIVE_SECTIONS,
 } from "@workspace/voucher-content";
 
-export type MenuVariant = "half-board" | "day-pass";
+export type MenuVariant = "half-board" | "day-pass" | "festive";
 
 const MENU_CONFIG = {
   "half-board": {
@@ -30,6 +33,8 @@ const MENU_CONFIG = {
     breakfastNote: undefined as string | undefined,
     pdfUrl: "/api/menu/pdf",
     pdfName: "seaboards-menu.pdf",
+    breakfast: true,
+    href: "/menu",
   },
   "day-pass": {
     label: "Day Pass",
@@ -40,6 +45,20 @@ const MENU_CONFIG = {
     breakfastNote: DAY_PASS_BREAKFAST_NOTE as string | undefined,
     pdfUrl: "/api/menu/pdf?type=day-pass",
     pdfName: "seaboards-day-pass-menu.pdf",
+    breakfast: true,
+    href: "/menu/day-pass",
+  },
+  festive: {
+    label: "Festive",
+    title: FESTIVE_MENU_TITLE,
+    intro: FESTIVE_MENU_INTRO,
+    sections: FESTIVE_SECTIONS,
+    dessert: null,
+    breakfastNote: undefined as string | undefined,
+    pdfUrl: "/api/menu/pdf?type=festive",
+    pdfName: "seaboards-christmas-eve-menu.pdf",
+    breakfast: false,
+    href: "/menu/festive",
   },
 } as const;
 
@@ -104,10 +123,10 @@ export default function Menu({
             aria-label="Choose a menu"
             className="mt-5 inline-flex rounded-full border border-accent/50 p-1 font-sans text-[12.5px] font-semibold uppercase tracking-[0.12em]"
           >
-            {(["half-board", "day-pass"] as const).map((v) => (
+            {(["half-board", "day-pass", "festive"] as const).map((v) => (
               <Link
                 key={v}
-                href={v === "day-pass" ? "/menu/day-pass" : "/menu"}
+                href={MENU_CONFIG[v].href}
                 aria-current={v === variant ? "page" : undefined}
                 data-testid={`link-menu-${v}`}
                 className={`rounded-full px-4 py-1.5 transition-colors ${
@@ -196,6 +215,7 @@ export default function Menu({
         </div>
 
         {/* Dessert */}
+        {menu.dessert && (
         <div className="mt-12 rounded-2xl border border-accent/50 bg-accent/5 px-6 py-7 text-center">
           <h2 className="font-serif text-primary text-[24px] font-semibold mb-2">
             {menu.dessert.title}
@@ -204,8 +224,10 @@ export default function Menu({
             {menu.dessert.text}
           </p>
         </div>
+        )}
 
         {/* Breakfast */}
+        {menu.breakfast && (
         <div className="mt-16 pt-10 border-t-2 border-accent">
           <div className="text-center mb-8">
             <div className="font-sans text-[12.5px] font-bold uppercase tracking-[0.4em] text-accent">
@@ -256,6 +278,7 @@ export default function Menu({
             ))}
           </div>
         </div>
+        )}
 
         <div className="mt-12 pt-6 border-t-2 border-accent text-center text-muted-foreground text-[13.5px] italic">
           Menu items are subject to seasonal availability.

@@ -18,6 +18,9 @@ import {
   DAY_PASS_SECTIONS,
   DAY_PASS_DESSERT_NOTE,
   DAY_PASS_BREAKFAST_NOTE,
+  FESTIVE_MENU_TITLE,
+  FESTIVE_MENU_INTRO,
+  FESTIVE_SECTIONS,
   type MenuSection,
 } from "@workspace/voucher-content";
 
@@ -236,7 +239,7 @@ function drawDish(
   cur.y -= 4;
 }
 
-export type MenuKind = "half-board" | "day-pass";
+export type MenuKind = "half-board" | "day-pass" | "festive";
 
 interface MenuConfig {
   /** Small gold label above the title. */
@@ -244,9 +247,14 @@ interface MenuConfig {
   title: string;
   intro: string;
   sections: MenuSection[];
-  dessert: { title: string; text: string };
+  /** Closing note box; omitted when null (the festive menu lists its dessert). */
+  dessert: { title: string; text: string } | null;
   /** Optional line under the breakfast heading. */
   breakfastNote?: string;
+  /** False to leave out the breakfast pages (e.g. the festive dinner menu). */
+  breakfast?: boolean;
+  /** Tighter gaps between sections so a short menu fits on one page. */
+  compact?: boolean;
 }
 
 const MENUS: Record<MenuKind, MenuConfig> = {
@@ -264,6 +272,15 @@ const MENUS: Record<MenuKind, MenuConfig> = {
     sections: DAY_PASS_SECTIONS,
     dessert: DAY_PASS_DESSERT_NOTE,
     breakfastNote: DAY_PASS_BREAKFAST_NOTE,
+  },
+  festive: {
+    label: "FESTIVE MENU",
+    title: FESTIVE_MENU_TITLE,
+    intro: FESTIVE_MENU_INTRO,
+    sections: FESTIVE_SECTIONS,
+    dessert: null,
+    breakfast: false,
+    compact: true,
   },
 };
 
@@ -328,10 +345,11 @@ export async function buildMenuPdf(
     for (const item of section.items) {
       drawDish(cur, fonts, item);
     }
-    cur.y -= 10;
+    cur.y -= menu.compact ? 4 : 10;
   }
 
   // --- Dessert note ----------------------------------------------------------
+  if (menu.dessert) {
   cur.ensure(64);
   cur.rule(GOLD, 0.75);
   cur.y -= 18;
@@ -339,8 +357,10 @@ export async function buildMenuPdf(
   cur.y -= 16;
   cur.centeredParagraph(menu.dessert.text, fonts.regular, 9, MUTED, CONTENT_WIDTH - 60, 3);
   cur.y -= 14;
+  }
 
   // --- Breakfast ---------------------------------------------------------
+  if (menu.breakfast !== false) {
   cur.ensure(90);
   cur.rule(GOLD, 1.25);
   cur.y -= 20;
@@ -374,6 +394,7 @@ export async function buildMenuPdf(
       cur.y -= 5;
     }
     cur.y -= 8;
+  }
   }
 
   // --- Closing note ------------------------------------------------------

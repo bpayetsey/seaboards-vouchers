@@ -9,13 +9,23 @@ const router: IRouter = Router();
  * library so it always matches the web page.
  */
 router.get("/menu/pdf", async (req, res) => {
-  const kind: MenuKind = req.query.type === "day-pass" ? "day-pass" : "half-board";
+  const kind: MenuKind =
+    req.query.type === "day-pass"
+      ? "day-pass"
+      : req.query.type === "festive"
+        ? "festive"
+        : "half-board";
+  const fileName = {
+    "half-board": "seaboards-menu",
+    "day-pass": "seaboards-day-pass-menu",
+    festive: "seaboards-christmas-eve-menu",
+  }[kind];
   try {
     const pdf = await buildMenuPdf(kind);
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader(
       "Content-Disposition",
-      `attachment; filename="${kind === "day-pass" ? "seaboards-day-pass-menu" : "seaboards-menu"}.pdf"`,
+      `attachment; filename="${fileName}.pdf"`,
     );
     res.setHeader("Cache-Control", "no-store");
     return res.status(200).send(Buffer.from(pdf));

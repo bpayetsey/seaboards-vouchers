@@ -235,6 +235,9 @@ function Router() {
       <Route path="/menu/day-pass">
         <Menu variant="day-pass" />
       </Route>
+      <Route path="/menu/festive">
+        <Menu variant="festive" />
+      </Route>
       <Route path="/corporate-lunch" component={CorporateLunch} />
       <Route path="/group/:statusToken" component={GroupDashboard} />
       <Route path="/pay/:payToken" component={PayLine} />
