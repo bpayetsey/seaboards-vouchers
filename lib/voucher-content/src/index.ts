@@ -763,7 +763,7 @@ export * from "./corporateLunch";
 export const FESTIVE_MENU_TITLE = "Christmas Eve Dinner";
 
 export const FESTIVE_MENU_INTRO =
-  "Thursday 24 December 2026 \u00b7 SCR 1,200 per guest, all ages, with a bottle of house wine per table (red, white or ros\u00e9). Catered by Ezzy Foods at The Seaboards.";
+  "Thursday 24 December 2026 \u00b7 SCR 1,250 (or \u20ac82) per guest, all ages, with a bottle of house wine per table (red, white or ros\u00e9). Catered by Ezzy Foods at The Seaboards.";
 
 const dish = (name: string, veg = false): MenuItem => (veg ? { name, veg } : { name });
 

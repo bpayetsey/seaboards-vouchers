@@ -417,6 +417,8 @@ export interface StorefrontDayPass {
   eventCapacity?: number;
   /** Events only — seats still available right now */
   seatsLeft?: number;
+  /** Events only — per-guest price when paying in euros */
+  eurRate?: number;
 }
 
 export interface StorefrontConfig {
@@ -441,6 +443,18 @@ export const StoreOrderInputType = {
   package: 'package',
   gift: 'gift',
   day_pass: 'day_pass',
+} as const;
+
+/**
+ * Ticketed events only — "eur" charges the event's euro price instead of SCR
+ * @nullable
+ */
+export type StoreOrderInputCurrency = typeof StoreOrderInputCurrency[keyof typeof StoreOrderInputCurrency] | null;
+
+
+export const StoreOrderInputCurrency = {
+  scr: 'scr',
+  eur: 'eur',
 } as const;
 
 export interface StoreOrderInput {
@@ -482,6 +496,11 @@ export interface StoreOrderInput {
      * @nullable
      */
   visit_date?: string | null;
+  /**
+     * Ticketed events only — "eur" charges the event's euro price instead of SCR
+     * @nullable
+     */
+  currency?: StoreOrderInputCurrency;
   /**
      * Account credit to apply at checkout, in minor units. Requires the buyer to be signed in with a matching verified email; must leave a positive cash balance.
      * @nullable

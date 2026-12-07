@@ -48,8 +48,8 @@ import { sendIssuedVoucherEmail } from "./voucherEmail";
 
 const CUR = SETTINGS.currency;
 const toMinor = (major: number): number => Math.round(Number(major) * 100);
-const newCode = (): string =>
-  "SB50-" +
+const newCode = (prefix = "SB50-"): string =>
+  prefix +
   Array.from({ length: 3 }, () =>
     crypto.randomBytes(2).toString("hex").toUpperCase(),
   ).join("-");
@@ -145,6 +145,8 @@ interface CreateOrderInput {
   visit_date?: string | null;
   /** Account credit to apply, in minor units. Requires an authenticated buyer. */
   credit_minor?: number | null;
+  /** Ticketed events only: "eur" charges the event's euro price. */
+  currency?: string | null;
   /** Verified email of the logged-in buyer, set server-side (never trusted from body). */
   authed_email?: string | null;
 }
@@ -182,6 +184,7 @@ export async function createStoreOrder(
     visit_date,
     credit_minor,
     authed_email,
+    currency,
   } = input;
   if (!name?.trim() || !email?.includes("@")) {
     return { error: "invalid_buyer" };
@@ -242,13 +245,17 @@ export async function createStoreOrder(
     visitDate = visit_date;
   }
 
-  const totalMinor = toMinor(total);
+  // Ticketed events can be paid in euros at their own euro price; everything
+  // else (and account credit) stays in the storefront currency.
+  const payEur = currency === "eur" && !!event?.eurRate;
+  const orderCur = payEur ? "eur" : CUR;
+  const totalMinor = toMinor(payEur ? event!.eurRate! * (pax ?? 0) : total);
 
   // Validate any requested credit before creating Stripe/order records so we
   // don't leave orphans. Credit is strictly account-scoped: the buyer must be
   // logged in and the order email must match their verified email.
   let creditMinor = 0;
-  if (credit_minor && Number(credit_minor) > 0) {
+  if (!payEur && credit_minor && Number(credit_minor) > 0) {
     const buyerEmail = email.trim().toLowerCase();
     if (!authed_email || authed_email.trim().toLowerCase() !== buyerEmail) {
       return { error: "credit_requires_auth" };
@@ -291,7 +298,7 @@ export async function createStoreOrder(
       buyerName: name,
       buyerEmail: email,
       buyerPhone: normalizedPhone.e164,
-      currency: CUR,
+      currency: orderCur,
       totalMinor,
       creditAppliedMinor: creditMinor,
       dayPassPax: pax,
@@ -308,7 +315,7 @@ export async function createStoreOrder(
   if (creditMinor > 0) {
     const spent = await spendCredit({
       email,
-      currency: CUR,
+      currency: orderCur,
       amountMinor: creditMinor,
       reason: "checkout",
       orderId: order.id,
@@ -327,7 +334,7 @@ export async function createStoreOrder(
     pi = await stripe.paymentIntents.create(
       {
         amount: toMinor(firstAmount),
-        currency: CUR,
+        currency: orderCur,
         customer: customer.id,
         // card-only: needed to save the card for off-session instalments
         payment_method_types: ["card"],
@@ -346,7 +353,7 @@ export async function createStoreOrder(
       await restoreReservedCredit({
         id: order.id,
         buyerEmail: email,
-        currency: CUR,
+        currency: orderCur,
         creditAppliedMinor: creditMinor,
       });
       await db
@@ -706,7 +713,8 @@ export async function processPaidIntent(
       .insert(storeVouchers)
       .values({
         orderId: order.id,
-        code: newCode(),
+        // Event seats get their own prefix (no Golden Jubilee "SB50").
+        code: newCode(getDayPass(order.productId ?? undefined)?.eventDate ? "SBX-" : "SB50-"),
         valueMinor: Number(order.totalMinor),
         currency: order.currency,
         status: targetStatus,

@@ -273,7 +273,9 @@ export default function Home() {
 
 function Storefront({ config }: { config: StorefrontConfig }) {
   const { toast } = useToast();
-  const symbol = config.symbol || config.currency.toUpperCase() + " ";
+  const baseSymbol = config.symbol || config.currency.toUpperCase() + " ";
+  // Ticketed events can be paid in euros instead of the storefront currency.
+  const [eventCur, setEventCur] = useState<"scr" | "eur">("scr");
 
   const [selection, setSelection] = useState<Selection | null>(null);
   const [nights, setNights] = useState(1);
@@ -306,6 +308,14 @@ function Storefront({ config }: { config: StorefrontConfig }) {
     !selection.option.eventDate
       ? selection.option
       : null;
+  const payEur =
+    selection?.kind === "day_pass" &&
+    Boolean(selection.option.eventDate && selection.option.eurRate) &&
+    eventCur === "eur";
+  // Catalogue prices always show in rupees; totals and checkout follow the
+  // currency the buyer chose for an event.
+  const symbol = baseSymbol;
+  const paySymbol = payEur ? "\u20ac" : baseSymbol;
   const eventPasses = config.day_passes.filter((o) => o.eventDate);
   const regularPasses = config.day_passes.filter((o) => !o.eventDate);
   const dayPax = dayAdults + dayChildren;
@@ -347,7 +357,9 @@ function Storefront({ config }: { config: StorefrontConfig }) {
       ? selection.item.rate * nights
       : selection.kind === "gift"
         ? selection.amount
-        : (selection.option.pricing === "per_person"
+        : payEur
+          ? (selection.option.eurRate ?? 0) * dayAdults
+          : (selection.option.pricing === "per_person"
             ? selection.option.rate * dayAdults
             : selection.option.rate) +
           dayChildren * selection.option.childRate +
@@ -358,7 +370,7 @@ function Storefront({ config }: { config: StorefrontConfig }) {
 
   const creditAvailableMajor = creditBalanceMinor / 100;
   const creditAppliedMajor =
-    applyCredit && isSignedIn
+    applyCredit && isSignedIn && !payEur
       ? Math.min(creditAvailableMajor, total)
       : 0;
   const cashDue = Math.max(0, Math.round((total - creditAppliedMajor) * 100) / 100);
@@ -449,6 +461,7 @@ function Storefront({ config }: { config: StorefrontConfig }) {
               ? Math.round(creditAppliedMajor * 100)
               : undefined,
           plan: plan === "instalments" ? String(config.instalments) : undefined,
+          currency: payEur ? "eur" : undefined,
           name,
           email,
           phone: phone.trim(),
@@ -482,7 +495,7 @@ function Storefront({ config }: { config: StorefrontConfig }) {
           <CheckoutView
             orderId={checkout.orderId}
             total={total}
-            symbol={symbol}
+            symbol={paySymbol}
             plan={plan === "instalments" ? "instalments" : "full"}
             perInstalment={perInstalment}
             instalments={config.instalments}
@@ -506,7 +519,7 @@ function Storefront({ config }: { config: StorefrontConfig }) {
                   <p className="text-sm text-muted-foreground">
                     {selection.option.pricing === "per_person"
                       ? isEvent
-                        ? `${money(symbol, selection.option.rate)} per ${selection.option.unit} · ${selection.option.maxGuests} seat${selection.option.maxGuests === 1 ? "" : "s"} left · paid in full to confirm`
+                        ? `${money(paySymbol, payEur ? (selection.option.eurRate ?? 0) : selection.option.rate)} per ${selection.option.unit} · paid in full to confirm`
                         : `${money(symbol, selection.option.rate)} per ${selection.option.unit} · max ${selection.option.maxGuests} guests`
                       : `Flat rate for ${selection.option.includedAdults ?? 2} adults · add up to ${selection.option.maxChildren ?? 0} children`}
                   </p>
@@ -516,7 +529,7 @@ function Storefront({ config }: { config: StorefrontConfig }) {
                     Total
                   </div>
                   <div className="text-2xl font-extrabold text-primary tabular-nums">
-                    {money(symbol, total)}
+                    {money(paySymbol, total)}
                   </div>
                 </div>
               </div>
@@ -529,7 +542,7 @@ function Storefront({ config }: { config: StorefrontConfig }) {
                     </div>
                     <div className="text-xs text-muted-foreground">
                       {isEvent
-                        ? `${money(symbol, selection.option.rate)} each, all ages`
+                        ? `${money(paySymbol, payEur ? (selection.option.eurRate ?? 0) : selection.option.rate)} each, all ages`
                         : selection.option.pricing === "per_person"
                         ? `${money(symbol, selection.option.rate)} each (ages 11+)`
                         : `${selection.option.includedAdults ?? 2} included`}
@@ -628,6 +641,31 @@ function Storefront({ config }: { config: StorefrontConfig }) {
                 )}
               </div>
             </div>
+
+            {isEvent && selection.option.eurRate ? (
+              <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-background/60 p-3">
+                <div className="text-sm font-medium text-foreground mr-auto">
+                  Pay in
+                </div>
+                {(["scr", "eur"] as const).map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setEventCur(c)}
+                    aria-pressed={eventCur === c}
+                    className={`rounded-full border-2 px-4 py-1.5 text-sm font-semibold transition-colors ${
+                      eventCur === c
+                        ? "border-primary bg-primary/10 text-primary"
+                        : "border-border text-muted-foreground hover:border-primary/40"
+                    }`}
+                  >
+                    {c === "scr"
+                      ? `Rupees (${money(baseSymbol, selection.option.rate)})`
+                      : `Euros (\u20ac${selection.option.eurRate})`}
+                  </button>
+                ))}
+              </div>
+            ) : null}
 
             {selection.option.extension && (
               <label className="flex items-center gap-3 rounded-lg border border-border bg-background/60 p-3 cursor-pointer">
@@ -808,11 +846,11 @@ function Storefront({ config }: { config: StorefrontConfig }) {
                       {active ? (
                         <Check className="w-5 h-5 text-primary" />
                       ) : (
-                        <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-xs font-semibold text-primary">
-                          {soldOut
-                            ? "Fully booked"
-                            : `${seatsLeft} seat${seatsLeft === 1 ? "" : "s"} left`}
-                        </span>
+                        soldOut && (
+                          <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-xs font-semibold text-primary">
+                            Fully booked
+                          </span>
+                        )
                       )}
                     </div>
                     <div className="font-serif text-xl text-primary leading-snug">
@@ -824,6 +862,7 @@ function Storefront({ config }: { config: StorefrontConfig }) {
                       </span>
                       <span className="text-sm text-muted-foreground">
                         / {opt.unit}
+                        {opt.eurRate ? ` \u00b7 or \u20ac${opt.eurRate}` : ""}
                       </span>
                     </div>
                     <p className="text-sm text-muted-foreground mt-2">
@@ -962,7 +1001,7 @@ function Storefront({ config }: { config: StorefrontConfig }) {
                   Total
                 </div>
                 <div className="text-2xl font-extrabold text-primary tabular-nums">
-                  {money(symbol, total)}
+                  {money(paySymbol, total)}
                 </div>
               </div>
             </div>
@@ -1125,7 +1164,7 @@ function Storefront({ config }: { config: StorefrontConfig }) {
             </div>
             <p className="text-sm text-muted-foreground mt-1">
               Settle the whole amount today
-              {total > 0 ? ` — ${money(symbol, total)}.` : "."}
+              {total > 0 ? ` — ${money(paySymbol, total)}.` : "."}
             </p>
           </button>
           {!isEvent && (
@@ -1162,7 +1201,7 @@ function Storefront({ config }: { config: StorefrontConfig }) {
             </div>
             <p className="text-sm text-muted-foreground mt-1">
               {total > 0
-                ? `Share ${money(symbol, total)} across friends — one voucher, paid together.`
+                ? `Share ${money(paySymbol, total)} across friends — one voucher, paid together.`
                 : "Share one voucher across a group, paid together."}
             </p>
           </button>
@@ -1191,7 +1230,7 @@ function Storefront({ config }: { config: StorefrontConfig }) {
               selection={selection}
               nights={nights}
               total={total}
-              symbol={symbol}
+              symbol={paySymbol}
             />
           )
         ) : (
@@ -1261,7 +1300,7 @@ function Storefront({ config }: { config: StorefrontConfig }) {
               <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
                 {money(symbol, creditAppliedMajor)} credit applied
                 {cashDue > 0
-                  ? ` — ${money(symbol, cashDue)} left to pay.`
+                  ? ` — ${money(paySymbol, cashDue)} left to pay.`
                   : " — nothing left to pay."}
               </p>
             )}
@@ -1285,7 +1324,7 @@ function Storefront({ config }: { config: StorefrontConfig }) {
                     {plan === "instalments" && cashDue > 0
                       ? `Pay ${money(symbol, perInstalment)} now`
                       : cashDue > 0
-                        ? `Pay ${money(symbol, cashDue)}`
+                        ? `Pay ${money(paySymbol, cashDue)}`
                         : "Continue to payment"}
                   </>
                 )}

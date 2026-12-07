@@ -25,8 +25,8 @@ import { normalizePhone } from "./phone";
 import { sendIssuedVoucherEmail } from "./voucherEmail";
 import { logger } from "./logger";
 
-const newCode = (): string =>
-  "SB50-" +
+const newCode = (prefix = "SB50-"): string =>
+  prefix +
   Array.from({ length: 3 }, () =>
     crypto.randomBytes(2).toString("hex").toUpperCase(),
   ).join("-");
@@ -223,7 +223,7 @@ export async function createCashBooking(
       .insert(storeVouchers)
       .values({
         orderId: order.id,
-        code: newCode(),
+        code: newCode(eventDate ? "SBX-" : "SB50-"),
         valueMinor: totalMinor,
         currency,
         status: "active",

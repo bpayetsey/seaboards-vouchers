@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { StoreOrderInputCurrency } from './storeOrderInputCurrency';
 import type { StoreOrderInputType } from './storeOrderInputType';
 
 export interface StoreOrderInput {
@@ -46,6 +47,11 @@ export interface StoreOrderInput {
      * @nullable
      */
   visit_date?: string | null;
+  /**
+     * Ticketed events only — "eur" charges the event's euro price instead of SCR
+     * @nullable
+     */
+  currency?: StoreOrderInputCurrency;
   /**
      * Account credit to apply at checkout, in minor units. Requires the buyer to be signed in with a matching verified email; must leave a positive cash balance.
      * @nullable

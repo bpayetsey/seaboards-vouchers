@@ -150,6 +150,7 @@ export * from './storeInstallmentSummary';
 export * from './storeOrderConfirmation';
 export * from './storeOrderCreated';
 export * from './storeOrderInput';
+export * from './storeOrderInputCurrency';
 export * from './storeOrderInputType';
 export * from './storeVoucherSummary';
 export * from './sweepResult';

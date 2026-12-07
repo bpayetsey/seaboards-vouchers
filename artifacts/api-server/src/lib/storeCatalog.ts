@@ -170,6 +170,8 @@ export interface DayPassOption {
   eventDate?: string;
   /** Events only: total seats across all bookings (adults + children). */
   eventCapacity?: number;
+  /** Events only: per-guest price when the buyer chooses to pay in euros. */
+  eurRate?: number;
 }
 
 /**
@@ -245,22 +247,23 @@ export const DAY_PASSES: DayPassOption[] = [
     id: "christmas-eve-dinner-2026",
     name: "Christmas Eve Dinner",
     pricing: "per_person",
-    rate: 1200,
+    rate: 1250,
     unit: "guest",
     maxGuests: 24,
     maxChildren: 0,
-    childRate: 1200,
+    childRate: 1250,
     childAges: "all ages",
     hours: "Thursday 24 December 2026",
     eventDate: "2026-12-24",
     eventCapacity: 24,
-    desc: "Our festive Christmas Eve set menu at The Seaboards, catered by Ezzy Foods. Limited to 24 guests, prepaid in full to secure your seats.",
+    eurRate: 82,
+    desc: "Our festive Christmas Eve set menu at The Seaboards, catered by Ezzy Foods. Seats are limited and prepaid in full to secure your booking.",
     feat: [
       "Welcome drink: Christmas Punch with rum, cinnamon and orange",
       "Four amuse-bouche",
       "Starter, soup, main course and dessert from the festive menu",
       "A bottle of house wine per table: red, white or rosé",
-      "SCR 1,200 per guest, all ages",
+      "SCR 1,250 or €82 per guest, all ages",
     ],
   },
 ];

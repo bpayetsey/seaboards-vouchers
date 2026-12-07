@@ -36,4 +36,6 @@ export interface StorefrontDayPass {
   eventCapacity?: number;
   /** Events only — seats still available right now */
   seatsLeft?: number;
+  /** Events only — per-guest price when paying in euros */
+  eurRate?: number;
 }

@@ -453,7 +453,8 @@ export const GetStorefrontConfigResponse = zod.object({
 }).optional(),
   "eventDate": zod.string().optional().describe('Set for one-off ticketed events (YYYY-MM-DD). Bookings are fixed to this date.'),
   "eventCapacity": zod.number().optional().describe('Events only — total seats across all bookings'),
-  "seatsLeft": zod.number().optional().describe('Events only — seats still available right now')
+  "seatsLeft": zod.number().optional().describe('Events only — seats still available right now'),
+  "eurRate": zod.number().optional().describe('Events only — per-guest price when paying in euros')
 })),
   "promo_banner": zod.string().describe('Editable promo banner text shown on the storefront and group-order pages. Empty string means hide the banner.\n')
 })
@@ -507,6 +508,7 @@ export const CreateStoreOrderBody = zod.object({
   "extension": zod.boolean().nullish().describe('Day pass room extension add-on (where offered)'),
   "plan": zod.string().nullish().describe('\"3\" (or the instalment count) for Pay-in-3, otherwise pay in full'),
   "visit_date": zod.string().nullish().describe('Day-pass visit date (YYYY-MM-DD). Only honoured for the per-person passes; null\/omitted books undated (decide later). When paying in instalments and this date is less than the full instalment window away, the schedule is compressed to evenly-spaced payments that all clear before the visit date.'),
+  "currency": zod.union([zod.literal('scr'),zod.literal('eur'),zod.literal(null)]).nullish().describe('Ticketed events only — \"eur\" charges the event\'s euro price instead of SCR'),
   "credit_minor": zod.number().nullish().describe('Account credit to apply at checkout, in minor units. Requires the buyer to be signed in with a matching verified email; must leave a positive cash balance.'),
   "name": zod.string().min(1),
   "email": zod.string().min(createStoreOrderBodyEmailMin),

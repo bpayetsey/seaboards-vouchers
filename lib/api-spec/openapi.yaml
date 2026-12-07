@@ -3774,6 +3774,9 @@ components:
         seatsLeft:
           type: integer
           description: Events only — seats still available right now
+        eurRate:
+          type: number
+          description: Events only — per-guest price when paying in euros
     StorefrontConfig:
       type: object
       required:
@@ -3845,6 +3848,10 @@ components:
         visit_date:
           type: ["string", "null"]
           description: Day-pass visit date (YYYY-MM-DD). Only honoured for the per-person passes; null/omitted books undated (decide later). When paying in instalments and this date is less than the full instalment window away, the schedule is compressed to evenly-spaced payments that all clear before the visit date.
+        currency:
+          type: ["string", "null"]
+          enum: [scr, eur, null]
+          description: Ticketed events only — "eur" charges the event's euro price instead of SCR
         credit_minor:
           type: ["integer", "null"]
           description: Account credit to apply at checkout, in minor units. Requires the buyer to be signed in with a matching verified email; must leave a positive cash balance.

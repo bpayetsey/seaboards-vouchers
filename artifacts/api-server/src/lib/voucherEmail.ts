@@ -62,11 +62,14 @@ export async function sendIssuedVoucherEmail({
     : REDEMPTION_WINDOW;
 
   const subject = `Your ${RESORT.name} voucher (${code})`;
+  // Event vouchers carry their own title/tagline instead of the Jubilee offer.
+  const offerTitle = voucher.title ?? RESORT.offerTitle;
+  const tagline = voucher.tagline ?? RESORT.jubileeTagline;
 
   const text = [
     `Hello ${greetingName},`,
     "",
-    `Thank you — your ${RESORT.offerTitle} voucher has been issued.`,
+    `Thank you — your ${offerTitle} voucher has been issued.`,
     "",
     `Voucher code: ${code}`,
     `Validity: ${validity}`,
@@ -82,11 +85,11 @@ export async function sendIssuedVoucherEmail({
   const html = `
     <div style="font-family: Georgia, 'Times New Roman', serif; color: #21211f; max-width: 560px; margin: 0 auto;">
       <p style="font-size: 11px; letter-spacing: 2px; color: #B8860B; text-transform: uppercase; margin: 0 0 4px;">
-        ${escapeHtml(RESORT.jubileeTagline)}
+        ${escapeHtml(tagline)}
       </p>
       <h1 style="font-size: 22px; color: #1F3A5F; margin: 0 0 16px;">${escapeHtml(RESORT.name)}</h1>
       <p>Hello ${escapeHtml(greetingName)},</p>
-      <p>Thank you — your <strong>${escapeHtml(RESORT.offerTitle)}</strong> voucher has been issued.</p>
+      <p>Thank you — your <strong>${escapeHtml(offerTitle)}</strong> voucher has been issued.</p>
       <div style="background:#F8F6F1; border:1.5px solid #B8860B; border-radius:6px; padding:18px; text-align:center; margin:20px 0;">
         <div style="font-size:11px; letter-spacing:2px; color:#6b6b6b; text-transform:uppercase;">Voucher code</div>
         <div style="font-size:24px; font-weight:bold; color:#1F3A5F; margin:6px 0;">${escapeHtml(code)}</div>

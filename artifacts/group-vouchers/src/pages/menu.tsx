@@ -35,6 +35,7 @@ const MENU_CONFIG = {
     pdfName: "seaboards-menu.pdf",
     breakfast: true,
     href: "/menu",
+    image: undefined as string | undefined,
   },
   "day-pass": {
     label: "Day Pass",
@@ -47,6 +48,7 @@ const MENU_CONFIG = {
     pdfName: "seaboards-day-pass-menu.pdf",
     breakfast: true,
     href: "/menu/day-pass",
+    image: undefined as string | undefined,
   },
   festive: {
     label: "Festive",
@@ -55,10 +57,12 @@ const MENU_CONFIG = {
     sections: FESTIVE_SECTIONS,
     dessert: null,
     breakfastNote: undefined as string | undefined,
-    pdfUrl: "/api/menu/pdf?type=festive",
+    // The festive tab shows the designed menu card itself, and downloads it.
+    pdfUrl: "/menus/christmas-eve-menu.pdf",
     pdfName: "seaboards-christmas-eve-menu.pdf",
     breakfast: false,
     href: "/menu/festive",
+    image: "/menus/christmas-eve-menu.jpg",
   },
 } as const;
 
@@ -165,6 +169,16 @@ export default function Menu({
           </div>
         </header>
 
+        {menu.image ? (
+          <img
+            src={menu.image}
+            alt={`${menu.title} menu. ${menu.intro} ${menu.sections
+              .map((s) => `${s.title}: ${s.items.map((i) => i.name).join("; ")}.`)
+              .join(" ")}`}
+            className="mt-10 mx-auto block w-full max-w-[560px] rounded-lg shadow-md"
+          />
+        ) : (
+        <>
         <p className="mt-6 text-center text-[15px] leading-relaxed text-muted-foreground max-w-2xl mx-auto">
           {menu.intro}
         </p>
@@ -213,6 +227,9 @@ export default function Menu({
             </section>
           ))}
         </div>
+
+        </>
+        )}
 
         {/* Dessert */}
         {menu.dessert && (

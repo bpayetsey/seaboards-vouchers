@@ -23,6 +23,9 @@ import {
 } from "@workspace/voucher-content";
 import { isEventPass } from "./storeCatalog";
 
+/** Header line on event vouchers, in place of the Golden Jubilee tagline. */
+export const EVENT_TAGLINE = "Festive Dining \u00b7 Catered by Ezzy Foods";
+
 /**
  * A voucher resolved by its code, with everything needed to render the PDF plus
  * the set of account emails permitted to download it (used to owner-scope the
@@ -36,6 +39,9 @@ export interface ResolvedVoucher {
   expiresAt: Date | null;
   /** Product family, used to select which Terms & Conditions the PDF renders. */
   kind: "stay" | "day_pass" | "event";
+  /** Header overrides for event vouchers (no Golden Jubilee branding). */
+  tagline?: string;
+  title?: string;
   /** Lower-cased emails allowed to download this voucher from the dashboard. */
   authorizedEmails: string[];
 }
@@ -59,6 +65,7 @@ export async function resolveVoucherByCode(
   if (storeVoucher) {
     const authorizedEmails: string[] = [];
     let kind: ResolvedVoucher["kind"] = "stay";
+    let title: string | undefined;
     if (storeVoucher.orderId) {
       const [order] = await db
         .select()
@@ -68,6 +75,7 @@ export async function resolveVoucherByCode(
         authorizedEmails.push(lower(order.buyerEmail));
         if (order.type === "day_pass") {
           kind = isEventPass(order.productId) ? "event" : "day_pass";
+          if (kind === "event") title = order.productName;
         }
       }
     }
@@ -77,6 +85,7 @@ export async function resolveVoucherByCode(
       currency: storeVoucher.currency,
       expiresAt: storeVoucher.expiresAt,
       kind,
+      ...(kind === "event" ? { tagline: EVENT_TAGLINE, title } : {}),
       authorizedEmails,
     };
   }
@@ -219,13 +228,18 @@ export async function buildVoucherPdf(
 
   // --- Header band -------------------------------------------------------
   y -= 6;
-  drawCentered(RESORT.jubileeTagline.toUpperCase(), helvBold, 9, GOLD);
+  drawCentered(
+    (voucher.tagline ?? RESORT.jubileeTagline).toUpperCase(),
+    helvBold,
+    9,
+    GOLD,
+  );
   y -= 26;
   drawCentered(RESORT.name, helvBold, 22, NAVY);
   y -= 15;
   drawCentered(RESORT.location, helv, 10, MUTED);
   y -= 26;
-  drawCentered(RESORT.offerTitle, helvOblique, 13, INK);
+  drawCentered(voucher.title ?? RESORT.offerTitle, helvOblique, 13, INK);
 
   // --- Voucher code panel ------------------------------------------------
   y -= 24;
