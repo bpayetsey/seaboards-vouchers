@@ -114,6 +114,8 @@ router.post("/storefront/orders", async (req, res) => {
         invalid_selection: "Invalid voucher selection.",
         date_unavailable:
           "That date is no longer available. Please choose another day.",
+        event_full:
+          "Sorry, there aren't enough seats left for that many guests. Try a smaller party or contact us.",
         credit_requires_auth:
           "Sign in with the account that holds the credit to use it.",
         credit_too_large:

@@ -17,9 +17,11 @@ import {
   RESORT,
   VOUCHER_TERMS,
   DAY_PASS_TERMS,
+  EVENT_TERMS,
   TERMS_ACCEPTANCE,
   REDEMPTION_WINDOW,
 } from "@workspace/voucher-content";
+import { isEventPass } from "./storeCatalog";
 
 /**
  * A voucher resolved by its code, with everything needed to render the PDF plus
@@ -33,7 +35,7 @@ export interface ResolvedVoucher {
   currency: string;
   expiresAt: Date | null;
   /** Product family, used to select which Terms & Conditions the PDF renders. */
-  kind: "stay" | "day_pass";
+  kind: "stay" | "day_pass" | "event";
   /** Lower-cased emails allowed to download this voucher from the dashboard. */
   authorizedEmails: string[];
 }
@@ -64,7 +66,9 @@ export async function resolveVoucherByCode(
         .where(eq(storeOrders.id, storeVoucher.orderId));
       if (order) {
         authorizedEmails.push(lower(order.buyerEmail));
-        if (order.type === "day_pass") kind = "day_pass";
+        if (order.type === "day_pass") {
+          kind = isEventPass(order.productId) ? "event" : "day_pass";
+        }
       }
     }
     return {
@@ -275,7 +279,12 @@ export async function buildVoucherPdf(
   const clauseSize = 8.5;
   const lineGap = 2.5;
 
-  const terms = voucher.kind === "day_pass" ? DAY_PASS_TERMS : VOUCHER_TERMS;
+  const terms =
+    voucher.kind === "event"
+      ? EVENT_TERMS
+      : voucher.kind === "day_pass"
+        ? DAY_PASS_TERMS
+        : VOUCHER_TERMS;
   for (const section of terms) {
     page.drawText(section.title, {
       x: MARGIN,

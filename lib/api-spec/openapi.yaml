@@ -3765,6 +3765,15 @@ components:
             type: string
         extension:
           $ref: "#/components/schemas/StorefrontDayPassExtension"
+        eventDate:
+          type: string
+          description: Set for one-off ticketed events (YYYY-MM-DD). Bookings are fixed to this date.
+        eventCapacity:
+          type: integer
+          description: Events only — total seats across all bookings
+        seatsLeft:
+          type: integer
+          description: Events only — seats still available right now
     StorefrontConfig:
       type: object
       required:

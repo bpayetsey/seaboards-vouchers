@@ -65,6 +65,7 @@ router.post("/chat/orders", async (req, res) => {
         invalid_buyer: "A name and a valid email are needed.",
         invalid_phone: "A valid mobile number with country code is needed.",
         invalid_selection: "That product, number of nights or party size is not valid.",
+        event_full: "Not enough seats left for that party size.",
         date_unavailable: "That date is not available for a day pass.",
         payments_unavailable: "Online payments are not connected.",
       };

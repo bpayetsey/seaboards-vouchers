@@ -702,7 +702,9 @@ function BookingCard({ booking }: { booking: DashboardBooking }) {
           </div>
         ) : null}
 
-        {!cancelled && !booking.needs_date ? (
+        {!cancelled &&
+        !booking.needs_date &&
+        (booking.can_reschedule || booking.can_cancel) ? (
           <p className="text-xs text-muted-foreground">
             {booking.reschedules_remaining} free reschedule
             {booking.reschedules_remaining === 1 ? "" : "s"} remaining (at least 48 hours

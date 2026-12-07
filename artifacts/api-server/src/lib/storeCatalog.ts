@@ -161,6 +161,15 @@ export interface DayPassOption {
   feat: string[];
   /** Optional flat add-on (e.g. extend the room until 18:00). */
   extension?: DayPassExtension;
+  /**
+   * Set for one-off ticketed events (e.g. the Christmas Eve dinner). The booking
+   * is fixed to this date (YYYY-MM-DD, resort time): guests never pick or move
+   * a date, it never counts against the daily day-pass capacity, and the event
+   * leaves the storefront once the date has passed.
+   */
+  eventDate?: string;
+  /** Events only: total seats across all bookings (adults + children). */
+  eventCapacity?: number;
 }
 
 /**
@@ -232,7 +241,34 @@ export const DAY_PASSES: DayPassOption[] = [
       "Children (2–10 yrs): SCR 295 each, incl. kids-menu meal",
     ],
   },
+  {
+    id: "christmas-eve-dinner-2026",
+    name: "Christmas Eve Dinner",
+    pricing: "per_person",
+    rate: 1200,
+    unit: "guest",
+    maxGuests: 24,
+    maxChildren: 0,
+    childRate: 1200,
+    childAges: "all ages",
+    hours: "Thursday 24 December 2026",
+    eventDate: "2026-12-24",
+    eventCapacity: 24,
+    desc: "Our festive Christmas Eve set menu at The Seaboards, catered by Ezzy Foods. Limited to 24 guests, prepaid in full to secure your seats.",
+    feat: [
+      "Welcome drink: Christmas Punch with rum, cinnamon and orange",
+      "Four amuse-bouche",
+      "Starter, soup, main course and dessert from the festive menu",
+      "A bottle of house wine per table: red, white or rosé",
+      "SCR 1,200 per guest, all ages",
+    ],
+  },
 ];
+
+/** True for one-off ticketed events (fixed date, own seat limit). */
+export function isEventPass(productId?: string | null): boolean {
+  return !!getDayPass(productId ?? undefined)?.eventDate;
+}
 
 export function getDayPass(id?: string): DayPassOption | undefined {
   if (!id) return undefined;
@@ -428,7 +464,11 @@ export function nameFor({
     const kids = Number(children ?? 0);
     const parts: string[] = [];
     if (Number.isInteger(pax) && pax > 0) {
-      parts.push(`${pax} adult${pax === 1 ? "" : "s"}`);
+      parts.push(
+        opt.eventDate
+          ? `${pax} guest${pax === 1 ? "" : "s"}`
+          : `${pax} adult${pax === 1 ? "" : "s"}`,
+      );
     }
     if (Number.isInteger(kids) && kids > 0) {
       parts.push(`${kids} child${kids === 1 ? "" : "ren"}`);

@@ -17,8 +17,8 @@ import { eq, sql } from "drizzle-orm";
 import type Stripe from "stripe";
 import { db, storeOrders, storeVouchers, newOrderNumber } from "@workspace/db";
 import { getUncachableStripeClient } from "./stripeClient";
-import { SETTINGS, SYMBOLS, priceFor, nameFor, paxFor, isDatableDayPass } from "./storeCatalog";
-import { getAvailability } from "./dayPass";
+import { SETTINGS, SYMBOLS, priceFor, nameFor, paxFor, isDatableDayPass, getDayPass } from "./storeCatalog";
+import { getAvailability, eventSeatsLeft, resortToday } from "./dayPass";
 import { processPaidIntent } from "./storefront";
 import { normalizePhone } from "./phone";
 import { logger } from "./logger";
@@ -64,6 +64,7 @@ export type ChatOrderError =
   | "invalid_phone"
   | "invalid_selection"
   | "date_unavailable"
+  | "event_full"
   | "payments_unavailable";
 
 export interface ChatOrderCreated {
@@ -93,6 +94,13 @@ export async function createChatOrder(
   const productName = nameFor({ productId: product_id, type, nights, adults, children, extension });
   const pax = type === "day_pass" ? paxFor({ productId: product_id, type, adults, children }) : null;
   if (type === "day_pass" && pax === null) return { error: "invalid_selection" };
+
+  const event = type === "day_pass" ? getDayPass(product_id) : undefined;
+  if (event?.eventDate) {
+    if (event.eventDate < resortToday()) return { error: "invalid_selection", detail: "this event has already taken place" };
+    const left = await eventSeatsLeft(event.id);
+    if (left === null || (pax ?? 0) > left) return { error: "event_full", detail: `${left ?? 0} seats left` };
+  }
 
   let visitDate: string | null = null;
   if (visit_date && isDatableDayPass(product_id)) {

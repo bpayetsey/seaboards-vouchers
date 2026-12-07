@@ -19,6 +19,7 @@ import {
   DAY_PASS_DAILY_CAPACITY,
   dateClosedReason,
   lockAndCountDate,
+  eventSeatsLeft,
 } from "./dayPass";
 import { normalizePhone } from "./phone";
 import { sendIssuedVoucherEmail } from "./voucherEmail";
@@ -128,7 +129,13 @@ export async function createCashBooking(
   }
 
   const datable = isDatableDayPass(input.product_id);
-  const visitDate = datable ? (input.visit_date ?? null) : null;
+  // Ticketed events are always booked onto their own date, within their seats.
+  const eventDate = getDayPass(input.product_id)?.eventDate ?? null;
+  const visitDate = eventDate ?? (datable ? (input.visit_date ?? null) : null);
+  if (eventDate) {
+    const left = (await eventSeatsLeft(input.product_id)) ?? 0;
+    if (pax > left) return { error: "full", remaining: left } as const;
+  }
   // No date is fine: the voucher is issued undated and the client calls to pick one.
 
   const channel = input.channel ?? "cash";
@@ -166,7 +173,7 @@ export async function createCashBooking(
   }
 
   const outcome = await db.transaction(async (tx) => {
-    if (visitDate) {
+    if (visitDate && !eventDate) {
       const reason = await dateClosedReason(tx, visitDate);
       if (reason) {
         return { error: reason === "invalid_date" ? "invalid_date" : reason } as const;
@@ -220,7 +227,9 @@ export async function createCashBooking(
         valueMinor: totalMinor,
         currency,
         status: "active",
-        expiresAt: new Date(Date.now() + 365 * 864e5),
+        expiresAt: eventDate
+          ? new Date(`${eventDate}T23:59:59+04:00`)
+          : new Date(Date.now() + 365 * 864e5),
       })
       .returning();
 

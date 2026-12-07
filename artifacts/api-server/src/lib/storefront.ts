@@ -24,9 +24,11 @@ import {
   nameFor,
   paxFor,
   isDatableDayPass,
+  getDayPass,
 } from "./storeCatalog";
 import {
   getAvailability,
+  eventSeatsLeft,
   spendCredit,
   restoreReservedCredit,
   ensureDayPassBooking,
@@ -84,6 +86,32 @@ function instalmentIntervalDays(
   return Math.max(Math.floor(availableDays / gaps), 1);
 }
 
+
+/**
+ * Day passes for the storefront: events whose date has passed are hidden, and
+ * each live event carries its remaining seats so the page can show "x left".
+ */
+/** Vouchers run 12 months, except event seats, which end on the event night. */
+export function voucherExpiry(productId?: string | null): Date {
+  const eventDate = getDayPass(productId ?? undefined)?.eventDate;
+  if (eventDate) return new Date(`${eventDate}T23:59:59+04:00`);
+  return new Date(Date.now() + 365 * 864e5);
+}
+
+async function storefrontDayPasses() {
+  const today = resortToday();
+  const out = [];
+  for (const opt of await getEffectiveDayPasses()) {
+    if (!opt.eventDate) {
+      out.push(opt);
+      continue;
+    }
+    if (opt.eventDate < today) continue;
+    out.push({ ...opt, seatsLeft: (await eventSeatsLeft(opt.id)) ?? 0 });
+  }
+  return out;
+}
+
 export async function getStorefrontConfig() {
   const publishableKey = await getStripePublishableKey();
   return {
@@ -95,7 +123,7 @@ export async function getStorefrontConfig() {
     interval_days: SETTINGS.intervalDays,
     catalog: await getEffectiveCatalog(),
     gift: GIFT,
-    day_passes: await getEffectiveDayPasses(),
+    day_passes: await storefrontDayPasses(),
     promo_banner: await getPromoBanner(),
   };
 }
@@ -132,7 +160,8 @@ type CreateOrderResult =
         | "date_unavailable"
         | "credit_requires_auth"
         | "credit_too_large"
-        | "insufficient_credit";
+        | "insufficient_credit"
+        | "event_full";
     };
 
 export async function createStoreOrder(
@@ -196,6 +225,14 @@ export async function createStoreOrder(
       : null;
   if (type === "day_pass" && pax === null) return { error: "invalid_selection" };
 
+  // Ticketed events: still on sale, and enough seats left for this party.
+  const event = type === "day_pass" ? getDayPass(product_id ?? undefined) : undefined;
+  if (event?.eventDate) {
+    if (event.eventDate < resortToday()) return { error: "invalid_selection" };
+    const left = await eventSeatsLeft(event.id);
+    if (left === null || (pax ?? 0) > left) return { error: "event_full" };
+  }
+
   // Only the per-person passes can carry a visit date; validate availability now
   // (final capacity is re-checked atomically when the booking materialises).
   let visitDate: string | null = null;
@@ -226,7 +263,8 @@ export async function createStoreOrder(
   const payInN =
     String(plan) === String(SETTINGS.instalments) ||
     Number(plan) === SETTINGS.instalments;
-  const installments = payInN ? SETTINGS.instalments : 1;
+  // Event seats are always paid in full up front.
+  const installments = payInN && !event?.eventDate ? SETTINGS.instalments : 1;
   const per = Math.round((cashTotal / installments) * 100) / 100;
   const firstAmount = installments === 1 ? cashTotal : per;
 
@@ -672,7 +710,7 @@ export async function processPaidIntent(
         valueMinor: Number(order.totalMinor),
         currency: order.currency,
         status: targetStatus,
-        expiresAt: new Date(Date.now() + 365 * 864e5),
+        expiresAt: voucherExpiry(order.productId),
       })
       .returning();
   }

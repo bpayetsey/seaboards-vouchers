@@ -12,7 +12,7 @@
  *    double-spent; posting credit upserts the balance and appends a ledger row
  *    in one transaction.
  */
-import { and, eq, gte, lte, ne, isNull, isNotNull, inArray, sql } from "drizzle-orm";
+import { and, eq, gt, gte, lte, ne, isNull, isNotNull, inArray, notInArray, sql } from "drizzle-orm";
 import {
   db,
   dayPassBookings,
@@ -24,7 +24,14 @@ import {
   storeVouchers,
 } from "@workspace/db";
 import type { DayPassBooking, StoreOrder } from "@workspace/db";
-import { SETTINGS, isDatableDayPass, paxFor } from "./storeCatalog";
+import {
+  SETTINGS,
+  DAY_PASSES,
+  getDayPass,
+  isDatableDayPass,
+  isEventPass,
+  paxFor,
+} from "./storeCatalog";
 import { logger } from "./logger";
 import { sendVisitReminderEmail } from "./storeEmail";
 
@@ -41,6 +48,15 @@ export const CANCEL_PENALTY_KEPT = 0.25;
 const MAHE_OFFSET = "+04:00";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Ticketed events (e.g. the Christmas Eve dinner) are sold through the day-pass
+ * pipeline but keep their own seat limit, so their bookings never count against
+ * the daily day-pass capacity.
+ */
+const EVENT_IDS = DAY_PASSES.filter((d) => d.eventDate).map((d) => d.id);
+const notEvent = () =>
+  EVENT_IDS.length ? notInArray(dayPassBookings.productId, EVENT_IDS) : undefined;
 
 export function isValidDateStr(s: unknown): s is string {
   if (typeof s !== "string" || !DATE_RE.test(s)) return false;
@@ -121,6 +137,7 @@ export async function getAvailability(
         isNotNull(dayPassBookings.visitDate),
         gte(dayPassBookings.visitDate, from),
         lte(dayPassBookings.visitDate, to),
+        notEvent(),
       ),
     )
     .groupBy(dayPassBookings.visitDate);
@@ -207,6 +224,7 @@ export async function lockAndCountDate(
       and(
         eq(dayPassBookings.visitDate, dateStr),
         eq(dayPassBookings.status, "booked"),
+        notEvent(),
         excludeBookingId
           ? ne(dayPassBookings.id, excludeBookingId)
           : undefined,
@@ -239,9 +257,12 @@ export async function ensureDayPassBooking(order: StoreOrder): Promise<void> {
     }) ??
     1;
   const email = order.buyerEmail.trim().toLowerCase();
-  const requested = isDatableDayPass(order.productId)
-    ? order.dayPassVisitDate
-    : null;
+  const eventDate = getDayPass(order.productId ?? undefined)?.eventDate ?? null;
+  const requested = eventDate
+    ? null
+    : isDatableDayPass(order.productId)
+      ? order.dayPassVisitDate
+      : null;
 
   try {
     await db.transaction(async (tx) => {
@@ -251,8 +272,9 @@ export async function ensureDayPassBooking(order: StoreOrder): Promise<void> {
         .where(eq(dayPassBookings.orderId, order.id));
       if (again) return;
 
-      let finalDate: string | null = requested ?? null;
-      if (finalDate) {
+      // Events are fixed to their own date and never use day-pass capacity.
+      let finalDate: string | null = eventDate ?? requested ?? null;
+      if (finalDate && !eventDate) {
         const reason = await dateClosedReason(tx, finalDate);
         if (reason) {
           finalDate = null;
@@ -320,6 +342,7 @@ export async function assignBookingDate(
   const b = await ownedBooking(bookingId, email);
   if (!b) return { error: "not_found" };
   if (b.status !== "booked") return { error: "not_active" };
+  if (isEventPass(b.productId)) return { error: "already_dated" };
   if (b.visitDate) return { error: "already_dated" };
 
   return reserveInto(b, dateStr, { incrementReschedule: false });
@@ -340,6 +363,8 @@ export async function rescheduleBooking(
   if (!b) return { error: "not_found" };
   if (b.status !== "booked") return { error: "not_active" };
   if (!b.visitDate) return { error: "not_dated" };
+  // Event seats are for one fixed evening — staff handle any change by hand.
+  if (isEventPass(b.productId)) return { error: "no_reschedules" };
 
   if (!staff) {
     if (b.rescheduleCount >= MAX_RESCHEDULES) return { error: "no_reschedules" };
@@ -437,6 +462,8 @@ export async function cancelBooking(
   const b = await ownedBooking(bookingId, email);
   if (!b) return { error: "not_found" };
   if (b.status !== "booked") return { error: "not_active" };
+  // Prepaid event seats can't be self-cancelled; staff can still cancel.
+  if (!staff && isEventPass(b.productId)) return { error: "not_active" };
 
   const [order] = await db
     .select()
@@ -675,6 +702,15 @@ export interface DashboardBooking {
 
 /** Customer-facing action availability for a booking. */
 export function bookingActions(b: DayPassBooking) {
+  if (isEventPass(b.productId)) {
+    return {
+      reschedules_remaining: 0,
+      needs_date: false,
+      can_reschedule: false,
+      can_cancel: false,
+      penalty_on_cancel: false,
+    };
+  }
   const active = b.status === "booked";
   const dated = !!b.visitDate;
   const reschedulesRemaining = Math.max(0, MAX_RESCHEDULES - b.rescheduleCount);
@@ -811,6 +847,7 @@ export async function sendDueVisitReminders(): Promise<number> {
         eq(dayPassBookings.status, "booked"),
         eq(dayPassBookings.visitDate, target),
         isNull(dayPassBookings.reminderEmailedAt),
+        notEvent(),
       ),
     );
   if (due.length === 0) return 0;
@@ -855,4 +892,46 @@ export async function sendDueVisitReminders(): Promise<number> {
     }
   }
   return sent;
+}
+
+// ── Ticketed events: seat count ─────────────────────────────────────────────
+
+/** How long an unpaid checkout holds its event seats. */
+const EVENT_HOLD_MINUTES = 30;
+
+/**
+ * Seats already taken for an event: every booked (paid) seat plus seats held by
+ * checkouts started in the last EVENT_HOLD_MINUTES that haven't paid yet.
+ */
+export async function eventSeatsTaken(productId: string): Promise<number> {
+  const [booked] = await db
+    .select({ n: sql<number>`coalesce(sum(${dayPassBookings.pax}), 0)::int` })
+    .from(dayPassBookings)
+    .where(
+      and(
+        eq(dayPassBookings.productId, productId),
+        eq(dayPassBookings.status, "booked"),
+      ),
+    );
+  const since = new Date(Date.now() - EVENT_HOLD_MINUTES * 60_000);
+  const [held] = await db
+    .select({ n: sql<number>`coalesce(sum(${storeOrders.dayPassPax}), 0)::int` })
+    .from(storeOrders)
+    .where(
+      and(
+        eq(storeOrders.productId, productId),
+        eq(storeOrders.status, "pending"),
+        eq(storeOrders.paidInstalments, 0),
+        gt(storeOrders.createdAt, since),
+      ),
+    );
+  return Number(booked?.n ?? 0) + Number(held?.n ?? 0);
+}
+
+/** Seats still available for an event, or null if the product isn't an event. */
+export async function eventSeatsLeft(productId: string): Promise<number | null> {
+  const opt = getDayPass(productId);
+  if (!opt?.eventDate || opt.eventCapacity == null) return null;
+  const taken = await eventSeatsTaken(productId);
+  return Math.max(0, opt.eventCapacity - taken);
 }

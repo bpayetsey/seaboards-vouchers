@@ -138,6 +138,29 @@ export const DAY_PASS_TERMS: TermsSection[] = [
  * sync on substantive points (rates, dates, blackout windows, perks, credit
  * rules); the full version simply carries more detail and sub-clauses.
  */
+/** Terms printed on vouchers for ticketed events (e.g. the Christmas Eve dinner). */
+export const EVENT_TERMS: TermsSection[] = [
+  {
+    title: "1. Your Booking",
+    clauses: [
+      "This voucher confirms prepaid seats for the event named on it, on the date shown, at The Seaboards Apartments, Anse La Mouche, catered by Ezzy Foods. Present this voucher (printed or on your phone) on arrival.",
+      "The price is per guest, all ages, and is paid in full at booking. Seats are limited and confirmed only once payment clears.",
+    ],
+  },
+  {
+    title: "2. What's Included",
+    clauses: [
+      "The festive set menu and the inclusions listed at booking. Drinks beyond those inclusions are charged separately on the night.",
+    ],
+  },
+  {
+    title: "3. Changes",
+    clauses: [
+      "Seats are for the event date only and cannot be moved to another day online. For any change to your booking, please contact The Seaboards on +248 4413100 or info@theseaboards.com.",
+    ],
+  },
+];
+
 export const VOUCHER_TERMS_FULL: TermsSection[] = [
   {
     title: "1. The Offer",

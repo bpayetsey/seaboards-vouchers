@@ -450,7 +450,10 @@ export const GetStorefrontConfigResponse = zod.object({
   "extension": zod.object({
   "label": zod.string(),
   "price": zod.number().describe('Flat add-on price in the storefront currency')
-}).optional()
+}).optional(),
+  "eventDate": zod.string().optional().describe('Set for one-off ticketed events (YYYY-MM-DD). Bookings are fixed to this date.'),
+  "eventCapacity": zod.number().optional().describe('Events only — total seats across all bookings'),
+  "seatsLeft": zod.number().optional().describe('Events only — seats still available right now')
 })),
   "promo_banner": zod.string().describe('Editable promo banner text shown on the storefront and group-order pages. Empty string means hide the banner.\n')
 })

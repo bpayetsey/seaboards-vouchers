@@ -30,4 +30,10 @@ export interface StorefrontDayPass {
   desc: string;
   feat: string[];
   extension?: StorefrontDayPassExtension;
+  /** Set for one-off ticketed events (YYYY-MM-DD). Bookings are fixed to this date. */
+  eventDate?: string;
+  /** Events only — total seats across all bookings */
+  eventCapacity?: number;
+  /** Events only — seats still available right now */
+  seatsLeft?: number;
 }

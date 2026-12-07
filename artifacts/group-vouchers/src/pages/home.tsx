@@ -296,11 +296,18 @@ function Storefront({ config }: { config: StorefrontConfig }) {
   const createOrder = useCreateStoreOrder();
   const { isSignedIn } = useUser();
 
+  // Ticketed events (e.g. Christmas Eve dinner) have a fixed date and are
+  // always paid in full, so they skip the date picker and instalment plans.
+  const isEvent =
+    selection?.kind === "day_pass" && Boolean(selection.option.eventDate);
   const datablePass =
     selection?.kind === "day_pass" &&
-    selection.option.pricing === "per_person"
+    selection.option.pricing === "per_person" &&
+    !selection.option.eventDate
       ? selection.option
       : null;
+  const eventPasses = config.day_passes.filter((o) => o.eventDate);
+  const regularPasses = config.day_passes.filter((o) => !o.eventDate);
   const dayPax = dayAdults + dayChildren;
 
   const availFrom = todayISODate();
@@ -486,6 +493,231 @@ function Storefront({ config }: { config: StorefrontConfig }) {
     );
   }
 
+  const dayPassPanel = (
+    <>
+        {selection?.kind === "day_pass" && (
+          <div className="mt-5 rounded-xl border-2 border-primary/30 bg-primary/5 p-5 flex flex-col gap-4">
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <div className="font-serif text-lg text-primary">
+                    Who's coming?
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    {selection.option.pricing === "per_person"
+                      ? isEvent
+                        ? `${money(symbol, selection.option.rate)} per ${selection.option.unit} · ${selection.option.maxGuests} seat${selection.option.maxGuests === 1 ? "" : "s"} left · paid in full to confirm`
+                        : `${money(symbol, selection.option.rate)} per ${selection.option.unit} · max ${selection.option.maxGuests} guests`
+                      : `Flat rate for ${selection.option.includedAdults ?? 2} adults · add up to ${selection.option.maxChildren ?? 0} children`}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <div className="text-xs uppercase tracking-wide text-muted-foreground">
+                    Total
+                  </div>
+                  <div className="text-2xl font-extrabold text-primary tabular-nums">
+                    {money(symbol, total)}
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div className="flex items-center justify-between rounded-lg border border-border bg-background/60 p-3">
+                  <div>
+                    <div className="text-sm font-medium text-foreground">
+                      {isEvent ? "Guests" : "Adults"}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {isEvent
+                        ? `${money(symbol, selection.option.rate)} each, all ages`
+                        : selection.option.pricing === "per_person"
+                        ? `${money(symbol, selection.option.rate)} each (ages 11+)`
+                        : `${selection.option.includedAdults ?? 2} included`}
+                    </div>
+                  </div>
+                  {selection.option.pricing === "per_person" ? (
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="h-9 w-9 rounded-full"
+                        aria-label={isEvent ? "Fewer guests" : "Fewer adults"}
+                        disabled={dayAdults <= 1}
+                        onClick={() => setDayAdults((a) => Math.max(1, a - 1))}
+                      >
+                        <Minus className="w-4 h-4" />
+                      </Button>
+                      <span
+                        className="w-8 text-center text-xl font-extrabold text-primary tabular-nums"
+                        aria-live="polite"
+                      >
+                        {dayAdults}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="h-9 w-9 rounded-full"
+                        aria-label={isEvent ? "More guests" : "More adults"}
+                        disabled={
+                          dayAdults + dayChildren >= selection.option.maxGuests
+                        }
+                        onClick={() => setDayAdults((a) => a + 1)}
+                      >
+                        <Plus className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <span className="text-xl font-extrabold text-primary tabular-nums">
+                      {selection.option.includedAdults ?? 2}
+                    </span>
+                  )}
+                </div>
+
+                {selection.option.maxChildren !== 0 && (
+                <div className="flex items-center justify-between rounded-lg border border-border bg-background/60 p-3">
+                  <div>
+                    <div className="text-sm font-medium text-foreground">
+                      Children
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {money(symbol, selection.option.childRate)} each (
+                      {selection.option.childAges})
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      className="h-9 w-9 rounded-full"
+                      aria-label="Fewer children"
+                      disabled={dayChildren <= 0}
+                      onClick={() => setDayChildren((c) => Math.max(0, c - 1))}
+                    >
+                      <Minus className="w-4 h-4" />
+                    </Button>
+                    <span
+                      className="w-8 text-center text-xl font-extrabold text-primary tabular-nums"
+                      aria-live="polite"
+                    >
+                      {dayChildren}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      className="h-9 w-9 rounded-full"
+                      aria-label="More children"
+                      disabled={
+                        (selection.option.maxChildren != null &&
+                          dayChildren >= selection.option.maxChildren) ||
+                        (selection.option.pricing === "per_person"
+                          ? dayAdults
+                          : (selection.option.includedAdults ?? 2)) +
+                          dayChildren >=
+                          selection.option.maxGuests
+                      }
+                      onClick={() => setDayChildren((c) => c + 1)}
+                    >
+                      <Plus className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+                )}
+              </div>
+            </div>
+
+            {selection.option.extension && (
+              <label className="flex items-center gap-3 rounded-lg border border-border bg-background/60 p-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 accent-primary"
+                  checked={dayExtension}
+                  onChange={(e) => setDayExtension(e.target.checked)}
+                />
+                <span className="text-sm text-foreground/80">
+                  {selection.option.extension.label}
+                  <span className="text-muted-foreground">
+                    {" "}
+                    (+{money(symbol, selection.option.extension.price)})
+                  </span>
+                </span>
+              </label>
+            )}
+
+            {datablePass && (
+              <div className="rounded-lg border border-border bg-background/60 p-4 space-y-4">
+                <div className="flex items-center gap-2">
+                  <CalendarClock className="w-4 h-4 text-primary" />
+                  <div className="text-sm font-medium text-foreground">
+                    Choose your visit date
+                  </div>
+                </div>
+                <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+                  <div className="space-y-3">
+                    <DayPassCalendar
+                      availability={availByDate}
+                      selected={giftLater ? "" : visitDate}
+                      onSelect={setVisitDate}
+                      from={availFrom}
+                      to={availTo}
+                      disabled={giftLater}
+                      isLoading={availability.isLoading}
+                    />
+                    {visitDate && !giftLater ? (
+                      <p className="text-xs font-medium text-primary">
+                        {formatVisitDay(visitDate)}
+                        {(() => {
+                          const day = availByDate.get(visitDate);
+                          return day && day.bookable
+                            ? ` · ${day.remaining} place${
+                                day.remaining === 1 ? "" : "s"
+                              } left`
+                            : "";
+                        })()}
+                      </p>
+                    ) : null}
+                    {visitSoonerThanPlan && (
+                      <p className="rounded-lg border border-accent/40 bg-accent/5 p-3 text-sm text-muted-foreground">
+                        <strong className="text-primary">Heads up.</strong>{" "}
+                        Your visit date is less than{" "}
+                        {Math.round(standardWindowDays / 30)} months away, so
+                        the standard {config.instalments}-payment schedule
+                        wouldn't finish in time. We'll space your{" "}
+                        {config.instalments} payments evenly so the last one
+                        clears before your visit.
+                      </p>
+                    )}
+                    <label className="flex items-center gap-3 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 accent-primary"
+                        checked={giftLater}
+                        onChange={(e) => {
+                          setGiftLater(e.target.checked);
+                          if (e.target.checked) setVisitDate("");
+                        }}
+                      />
+                      <span className="text-sm text-foreground/80">
+                        It&rsquo;s a gift / I&rsquo;ll choose the date later
+                        <span className="text-muted-foreground">
+                          {" "}
+                          — book your day anytime from your account.
+                        </span>
+                      </span>
+                    </label>
+                  </div>
+                  <DayPassPolicy />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+    </>
+  );
+
   return (
     <Layout>
       <header className="text-center px-6 pt-12 pb-8 border-b-2 border-accent max-w-3xl mx-auto">
@@ -517,6 +749,99 @@ function Storefront({ config }: { config: StorefrontConfig }) {
             payments aren&rsquo;t connected yet, so checkout is disabled. Connect
             Stripe to start taking orders.
           </div>
+        )}
+
+        {eventPasses.length > 0 && (
+          <section className="mb-12">
+            <h2 className="font-serif text-primary text-2xl mb-1">
+              Festive Dining
+            </h2>
+            <p className="text-sm text-muted-foreground mb-5">
+              Book your seats for our festive dinners at The Seaboards. Seats
+              are limited and paid in full online to confirm your booking.
+            </p>
+            <div className="grid gap-5">
+              {eventPasses.map((opt) => {
+                const seatsLeft = opt.seatsLeft ?? 0;
+                const soldOut = seatsLeft <= 0;
+                const active =
+                  selection?.kind === "day_pass" &&
+                  selection.option.id === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    disabled={soldOut}
+                    onClick={() => {
+                      setSelection({
+                        kind: "day_pass",
+                        option: {
+                          ...opt,
+                          maxGuests: Math.min(opt.maxGuests, seatsLeft),
+                        },
+                      });
+                      setDayAdults(1);
+                      setDayChildren(0);
+                      setDayExtension(false);
+                      setPlan("full");
+                    }}
+                    className={`text-left rounded-xl border-2 p-5 transition-all flex flex-col ${
+                      soldOut
+                        ? "border-border opacity-60 cursor-not-allowed"
+                        : active
+                          ? "border-primary bg-primary/5 shadow-md"
+                          : "border-accent/60 hover:border-primary/40"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-3 mb-2">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                        <CalendarClock className="w-3.5 h-3.5" />
+                        {opt.hours}
+                      </span>
+                      {active ? (
+                        <Check className="w-5 h-5 text-primary" />
+                      ) : (
+                        <span className="rounded-full bg-accent/15 px-2.5 py-0.5 text-xs font-semibold text-primary">
+                          {soldOut
+                            ? "Fully booked"
+                            : `${seatsLeft} seat${seatsLeft === 1 ? "" : "s"} left`}
+                        </span>
+                      )}
+                    </div>
+                    <div className="font-serif text-xl text-primary leading-snug">
+                      {opt.name}
+                    </div>
+                    <div className="mt-2 flex items-baseline gap-1.5">
+                      <span className="text-2xl font-extrabold text-primary">
+                        {money(symbol, opt.rate)}
+                      </span>
+                      <span className="text-sm text-muted-foreground">
+                        / {opt.unit}
+                      </span>
+                    </div>
+                    <p className="text-sm text-muted-foreground mt-2">
+                      {opt.desc}
+                    </p>
+                    <ul className="mt-3 grid sm:grid-cols-2 gap-x-6 gap-y-1.5">
+                      {opt.feat.map((f) => (
+                        <li
+                          key={f}
+                          className="relative pl-[20px] text-[13px] text-foreground/80"
+                        >
+                          <Check
+                            className="absolute left-0 top-[3px] w-3 h-3 text-accent"
+                            strokeWidth={3}
+                          />
+                          {f}
+                        </li>
+                      ))}
+                    </ul>
+                  </button>
+                );
+              })}
+            </div>
+            {isEvent && dayPassPanel}
+          </section>
         )}
 
         <AboutSection />
@@ -654,7 +979,7 @@ function Storefront({ config }: { config: StorefrontConfig }) {
           .
         </p>
         <div className="grid sm:grid-cols-3 gap-5">
-          {config.day_passes.map((opt) => {
+          {regularPasses.map((opt) => {
             const active =
               selection?.kind === "day_pass" && selection.option.id === opt.id;
             return (
@@ -711,220 +1036,7 @@ function Storefront({ config }: { config: StorefrontConfig }) {
           })}
         </div>
 
-        {selection?.kind === "day_pass" && (
-          <div className="mt-5 rounded-xl border-2 border-primary/30 bg-primary/5 p-5 flex flex-col gap-4">
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div>
-                  <div className="font-serif text-lg text-primary">
-                    Who's coming?
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    {selection.option.pricing === "per_person"
-                      ? `${money(symbol, selection.option.rate)} per ${selection.option.unit} · max ${selection.option.maxGuests} guests`
-                      : `Flat rate for ${selection.option.includedAdults ?? 2} adults · add up to ${selection.option.maxChildren ?? 0} children`}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <div className="text-xs uppercase tracking-wide text-muted-foreground">
-                    Total
-                  </div>
-                  <div className="text-2xl font-extrabold text-primary tabular-nums">
-                    {money(symbol, total)}
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid sm:grid-cols-2 gap-3">
-                <div className="flex items-center justify-between rounded-lg border border-border bg-background/60 p-3">
-                  <div>
-                    <div className="text-sm font-medium text-foreground">
-                      Adults
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      {selection.option.pricing === "per_person"
-                        ? `${money(symbol, selection.option.rate)} each (ages 11+)`
-                        : `${selection.option.includedAdults ?? 2} included`}
-                    </div>
-                  </div>
-                  {selection.option.pricing === "per_person" ? (
-                    <div className="flex items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        className="h-9 w-9 rounded-full"
-                        aria-label="Fewer adults"
-                        disabled={dayAdults <= 1}
-                        onClick={() => setDayAdults((a) => Math.max(1, a - 1))}
-                      >
-                        <Minus className="w-4 h-4" />
-                      </Button>
-                      <span
-                        className="w-8 text-center text-xl font-extrabold text-primary tabular-nums"
-                        aria-live="polite"
-                      >
-                        {dayAdults}
-                      </span>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        className="h-9 w-9 rounded-full"
-                        aria-label="More adults"
-                        disabled={
-                          dayAdults + dayChildren >= selection.option.maxGuests
-                        }
-                        onClick={() => setDayAdults((a) => a + 1)}
-                      >
-                        <Plus className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  ) : (
-                    <span className="text-xl font-extrabold text-primary tabular-nums">
-                      {selection.option.includedAdults ?? 2}
-                    </span>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-between rounded-lg border border-border bg-background/60 p-3">
-                  <div>
-                    <div className="text-sm font-medium text-foreground">
-                      Children
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      {money(symbol, selection.option.childRate)} each (
-                      {selection.option.childAges})
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      className="h-9 w-9 rounded-full"
-                      aria-label="Fewer children"
-                      disabled={dayChildren <= 0}
-                      onClick={() => setDayChildren((c) => Math.max(0, c - 1))}
-                    >
-                      <Minus className="w-4 h-4" />
-                    </Button>
-                    <span
-                      className="w-8 text-center text-xl font-extrabold text-primary tabular-nums"
-                      aria-live="polite"
-                    >
-                      {dayChildren}
-                    </span>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      className="h-9 w-9 rounded-full"
-                      aria-label="More children"
-                      disabled={
-                        (selection.option.maxChildren != null &&
-                          dayChildren >= selection.option.maxChildren) ||
-                        (selection.option.pricing === "per_person"
-                          ? dayAdults
-                          : (selection.option.includedAdults ?? 2)) +
-                          dayChildren >=
-                          selection.option.maxGuests
-                      }
-                      onClick={() => setDayChildren((c) => c + 1)}
-                    >
-                      <Plus className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {selection.option.extension && (
-              <label className="flex items-center gap-3 rounded-lg border border-border bg-background/60 p-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  className="h-4 w-4 accent-primary"
-                  checked={dayExtension}
-                  onChange={(e) => setDayExtension(e.target.checked)}
-                />
-                <span className="text-sm text-foreground/80">
-                  {selection.option.extension.label}
-                  <span className="text-muted-foreground">
-                    {" "}
-                    (+{money(symbol, selection.option.extension.price)})
-                  </span>
-                </span>
-              </label>
-            )}
-
-            {datablePass && (
-              <div className="rounded-lg border border-border bg-background/60 p-4 space-y-4">
-                <div className="flex items-center gap-2">
-                  <CalendarClock className="w-4 h-4 text-primary" />
-                  <div className="text-sm font-medium text-foreground">
-                    Choose your visit date
-                  </div>
-                </div>
-                <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
-                  <div className="space-y-3">
-                    <DayPassCalendar
-                      availability={availByDate}
-                      selected={giftLater ? "" : visitDate}
-                      onSelect={setVisitDate}
-                      from={availFrom}
-                      to={availTo}
-                      disabled={giftLater}
-                      isLoading={availability.isLoading}
-                    />
-                    {visitDate && !giftLater ? (
-                      <p className="text-xs font-medium text-primary">
-                        {formatVisitDay(visitDate)}
-                        {(() => {
-                          const day = availByDate.get(visitDate);
-                          return day && day.bookable
-                            ? ` · ${day.remaining} place${
-                                day.remaining === 1 ? "" : "s"
-                              } left`
-                            : "";
-                        })()}
-                      </p>
-                    ) : null}
-                    {visitSoonerThanPlan && (
-                      <p className="rounded-lg border border-accent/40 bg-accent/5 p-3 text-sm text-muted-foreground">
-                        <strong className="text-primary">Heads up.</strong>{" "}
-                        Your visit date is less than{" "}
-                        {Math.round(standardWindowDays / 30)} months away, so
-                        the standard {config.instalments}-payment schedule
-                        wouldn't finish in time. We'll space your{" "}
-                        {config.instalments} payments evenly so the last one
-                        clears before your visit.
-                      </p>
-                    )}
-                    <label className="flex items-center gap-3 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        className="h-4 w-4 accent-primary"
-                        checked={giftLater}
-                        onChange={(e) => {
-                          setGiftLater(e.target.checked);
-                          if (e.target.checked) setVisitDate("");
-                        }}
-                      />
-                      <span className="text-sm text-foreground/80">
-                        It&rsquo;s a gift / I&rsquo;ll choose the date later
-                        <span className="text-muted-foreground">
-                          {" "}
-                          — book your day anytime from your account.
-                        </span>
-                      </span>
-                    </label>
-                  </div>
-                  <DayPassPolicy />
-                </div>
-              </div>
-            )}
-          </div>
-        )}
+        {!isEvent && dayPassPanel}
 
         <div className="mt-8 rounded-xl border-2 border-border p-5">
           <div className="flex items-center gap-2 mb-1">
@@ -1009,6 +1121,8 @@ function Storefront({ config }: { config: StorefrontConfig }) {
               {total > 0 ? ` — ${money(symbol, total)}.` : "."}
             </p>
           </button>
+          {!isEvent && (
+          <>
           <button
             type="button"
             onClick={() => setPlan("instalments")}
@@ -1045,6 +1159,8 @@ function Storefront({ config }: { config: StorefrontConfig }) {
                 : "Share one voucher across a group, paid together."}
             </p>
           </button>
+          </>
+          )}
         </div>
 
         {plan === "split" ? (
