@@ -102,9 +102,9 @@ export const RESIDENT_STAY_TERMS: TermsSection[] = [
     ],
   },
   {
-    title: "3. SCR 1,000 Food & Beverage Credit",
+    title: "3. SCR 500 Food & Beverage Credit",
     clauses: [
-      "The first one hundred (100) One-Bedroom Half Board vouchers sold from 9 December 2026 include a SCR 1,000 food & beverage credit. Vouchers that include it say so on the front.",
+      "Special offer: the first one hundred (100) One-Bedroom Half Board vouchers purchased between 9 and 24 December 2026 include a SCR 500 food & beverage credit. Vouchers that include it say so on the front.",
       "The credit is used on one day of the stay at The Seaboards restaurant (Ezzy Foods), on food and drinks beyond the included meals. It cannot be exchanged for cash, gives no change, and any unused balance is forfeited.",
     ],
   },
@@ -118,9 +118,10 @@ export const RESIDENT_STAY_TERMS: TermsSection[] = [
   {
     title: "5. Validity & Booking",
     clauses: [
-      "Vouchers are valid for twelve (12) months from purchase, until the date shown on the voucher. Stays are subject to availability and must be reserved in advance on " +
+      "Vouchers are valid for twelve (12) months from purchase, until the date shown on the voucher. Stays must be booked at least two (2) weeks before arrival on " +
         RESORT.reservationsPhone +
-        " (WhatsApp available).",
+        " (WhatsApp available) and are subject to availability.",
+      "Blackout dates: vouchers cannot be used for stays between 20 December and 15 January.",
       "Vouchers may not be re-sold and cannot be combined with any other promotion. This offer is governed by the laws of the Republic of Seychelles.",
     ],
   },

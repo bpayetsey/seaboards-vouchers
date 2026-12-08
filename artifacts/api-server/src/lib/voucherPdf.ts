@@ -48,7 +48,7 @@ export interface ResolvedVoucher {
   title?: string;
   /** Stay vouchers issued from the residents' offer start use its terms. */
   residentTerms?: boolean;
-  /** Extra line under the value, e.g. the SCR 1,000 food & beverage credit. */
+  /** Extra line under the value, e.g. the SCR 500 food & beverage credit. */
   perk?: string;
   /** Lower-cased emails allowed to download this voucher from the dashboard. */
   authorizedEmails: string[];
