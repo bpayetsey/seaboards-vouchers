@@ -13,12 +13,24 @@ interface PreorderView {
   buyer_name: string;
   guests: number;
   label: string;
-  options: string[];
   deadline: string;
   open: boolean;
-  choices: Record<string, number>;
+  courses: {
+    label: string;
+    options: string[];
+    choices: Record<string, number>;
+    complete: boolean;
+  }[];
   complete: boolean;
 }
+
+type Counts = Record<string, Record<string, number>>;
+
+const total = (c: Record<string, number> | undefined) =>
+  Object.values(c ?? {}).reduce((a, b) => a + b, 0);
+
+const fromView = (v: PreorderView): Counts =>
+  Object.fromEntries(v.courses.map((c) => [c.label, { ...c.choices }]));
 
 function formatWhen(iso: string): string {
   const d = new Date(iso);
@@ -54,7 +66,7 @@ export default function Preorder() {
   const { toast } = useToast();
   const [view, setView] = useState<PreorderView | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [counts, setCounts] = useState<Counts>({});
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -69,7 +81,7 @@ export default function Preorder() {
       .then((v) => {
         if (cancelled) return;
         setView(v);
-        setCounts(v.choices);
+        setCounts(fromView(v));
         setSaved(v.complete);
       })
       .catch((e: Error) => !cancelled && setError(e.message));
@@ -78,13 +90,15 @@ export default function Preorder() {
     };
   }, [code]);
 
-  const chosen = Object.values(counts).reduce((a, b) => a + b, 0);
+  const allChosen =
+    !!view && view.courses.every((c) => total(counts[c.label]) === view.guests);
 
-  const change = (opt: string, delta: number) => {
+  const change = (course: string, opt: string, delta: number) => {
     setSaved(false);
     setCounts((c) => {
-      const next = Math.max(0, (c[opt] ?? 0) + delta);
-      return { ...c, [opt]: next };
+      const cur = c[course] ?? {};
+      const next = Math.max(0, (cur[opt] ?? 0) + delta);
+      return { ...c, [course]: { ...cur, [opt]: next } };
     });
   };
 
@@ -100,6 +114,7 @@ export default function Preorder() {
       const body = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(body.error ?? "Could not save your choices.");
       setView(body as PreorderView);
+      setCounts(fromView(body as PreorderView));
       setSaved(true);
       toast({ title: "Thank you — your choices are saved." });
     } catch (e) {
@@ -133,7 +148,7 @@ export default function Preorder() {
           <>
             <header className="text-center mb-8">
               <div className="font-sans text-xs font-bold uppercase tracking-[0.32em] text-accent">
-                {view.label} pre-order
+                {view.courses.length > 1 ? "Menu" : view.label} pre-order
               </div>
               <h1 className="font-serif text-primary text-3xl md:text-4xl mt-2">
                 {view.event_name}
@@ -148,7 +163,10 @@ export default function Preorder() {
             {view.open ? (
               <p className="text-sm text-muted-foreground text-center mb-6">
                 Hello {view.buyer_name}, please choose one{" "}
-                {view.label.toLowerCase()} for each guest by{" "}
+                {view.courses.length > 1
+                  ? "dish from each course"
+                  : view.label.toLowerCase()}{" "}
+                for each guest by{" "}
                 <strong className="text-primary">{formatWhen(view.deadline)}</strong>.
                 You can change your choices until then.
               </p>
@@ -160,57 +178,83 @@ export default function Preorder() {
               </p>
             )}
 
-            <div className="space-y-3">
-              {view.options.map((opt) => {
-                const n = counts[opt] ?? 0;
+            <div className="space-y-8">
+              {view.courses.map((course) => {
+                const picked = counts[course.label] ?? {};
+                const chosen = total(picked);
                 return (
-                  <div
-                    key={opt}
-                    className="flex items-center justify-between gap-4 rounded-xl border-2 border-border bg-background/60 p-4"
-                  >
-                    <div className="font-serif text-[17px] text-primary leading-snug">
-                      {opt}
+                  <section key={course.label}>
+                    {view.courses.length > 1 && (
+                      <div className="flex items-baseline justify-between gap-3 mb-3">
+                        <h2 className="font-serif text-primary text-xl">
+                          {course.label}
+                        </h2>
+                        <span
+                          className="text-xs text-muted-foreground"
+                          aria-live="polite"
+                        >
+                          {chosen} of {view.guests} chosen
+                        </span>
+                      </div>
+                    )}
+                    <div className="space-y-3">
+                      {course.options.map((opt) => {
+                        const n = picked[opt] ?? 0;
+                        return (
+                          <div
+                            key={opt}
+                            className="flex items-center justify-between gap-4 rounded-xl border-2 border-border bg-background/60 p-4"
+                          >
+                            <div className="font-serif text-[17px] text-primary leading-snug">
+                              {opt}
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                className="h-9 w-9 rounded-full"
+                                aria-label={`One fewer: ${opt}`}
+                                disabled={!view.open || n <= 0}
+                                onClick={() => change(course.label, opt, -1)}
+                              >
+                                <Minus className="w-4 h-4" />
+                              </Button>
+                              <span
+                                className="w-8 text-center text-xl font-extrabold text-primary tabular-nums"
+                                aria-live="polite"
+                              >
+                                {n}
+                              </span>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                className="h-9 w-9 rounded-full"
+                                aria-label={`One more: ${opt}`}
+                                disabled={!view.open || chosen >= view.guests}
+                                onClick={() => change(course.label, opt, 1)}
+                              >
+                                <Plus className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        className="h-9 w-9 rounded-full"
-                        aria-label={`One fewer: ${opt}`}
-                        disabled={!view.open || n <= 0}
-                        onClick={() => change(opt, -1)}
-                      >
-                        <Minus className="w-4 h-4" />
-                      </Button>
-                      <span
-                        className="w-8 text-center text-xl font-extrabold text-primary tabular-nums"
-                        aria-live="polite"
-                      >
-                        {n}
-                      </span>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        className="h-9 w-9 rounded-full"
-                        aria-label={`One more: ${opt}`}
-                        disabled={!view.open || chosen >= view.guests}
-                        onClick={() => change(opt, 1)}
-                      >
-                        <Plus className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </div>
+                  </section>
                 );
               })}
             </div>
 
             <div className="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <p className="text-sm text-muted-foreground" aria-live="polite">
-                {chosen} of {view.guests} guest{view.guests === 1 ? "" : "s"}{" "}
-                chosen
-                {saved && chosen === view.guests ? (
+                {view.courses.length > 1
+                  ? allChosen
+                    ? "Every course chosen for every guest"
+                    : "Choose every course for every guest"
+                  : `${total(counts[view.courses[0]?.label])} of ${view.guests} guest${view.guests === 1 ? "" : "s"} chosen`}
+                {saved && allChosen ? (
                   <span className="inline-flex items-center gap-1 ml-2 text-primary font-medium">
                     <Check className="w-4 h-4" /> Saved
                   </span>
@@ -220,7 +264,7 @@ export default function Preorder() {
                 <Button
                   type="button"
                   onClick={save}
-                  disabled={saving || chosen !== view.guests || saved}
+                  disabled={saving || !allChosen || saved}
                 >
                   {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Save my choices

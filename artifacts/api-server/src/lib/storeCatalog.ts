@@ -178,8 +178,65 @@ export interface DayPassOption {
    * Events only: a course guests choose ahead (one choice per guest), due by
    * `deadline` (ISO instant). Chosen after booking via the voucher's link.
    */
-  preorder?: { label: string; deadline: string; options: string[] };
+  preorder?: EventPreorder;
 }
+
+/** One pre-ordered course: guests pick one option per seat. */
+export interface PreorderCourse {
+  label: string;
+  options: string[];
+}
+
+/**
+ * An event's pre-order. Single-course events use `label` + `options`; events
+ * with several courses list them in `courses` (then `label` names them all and
+ * `options` is every option, for the storefront).
+ */
+export interface EventPreorder {
+  label: string;
+  deadline: string;
+  options: string[];
+  courses?: PreorderCourse[];
+}
+
+/** The courses guests choose ahead, in menu order. */
+export function preorderCourses(p: EventPreorder): PreorderCourse[] {
+  return p.courses?.length ? p.courses : [{ label: p.label, options: p.options }];
+}
+
+const NYE_COURSES: PreorderCourse[] = [
+  {
+    label: "Starter",
+    options: [
+      "Poached Chicken Feuilleté with Wild Mushroom and Leek Fondue, Jus de Poulet",
+      "Seared Scallops with Miso Butter, Maitake and Shimeji Mushrooms, Cured Egg Yolk",
+      "Burrata & Grilled Peach with Vine Tomato and Basil Oil (vegetarian)",
+    ],
+  },
+  {
+    label: "Soup",
+    options: [
+      "Lobster Bisque with Cognac Cream",
+      "Roasted Mushroom Velouté with Truffle Oil (vegetarian)",
+    ],
+  },
+  {
+    label: "Sushi",
+    options: [
+      "Chef's Omakase: Three Nigiri from the Day's Finest Catch",
+      "Garden Futomaki with Avocado, Cucumber and Mango (vegetarian)",
+    ],
+  },
+  {
+    label: "Main course",
+    options: [
+      "Beef Tenderloin with Truffle Pomme Mousseline, Asparagus and Red Wine Teriyaki Jus",
+      "Lobster & Three-Cheese Ravioli in a Silky Lobster Bisque Sauce",
+      "Slow-Braised Lamb Shank with French Pomme Purée and Buttered Seasonal Vegetables",
+      "Mushroom & Truffle Risotto (vegetarian)",
+    ],
+  },
+];
 
 /**
  * Day Passes are fixed-price, same-day experiences sold as vouchers. They reuse
@@ -302,15 +359,11 @@ export const DAY_PASSES: DayPassOption[] = [
     eurRate: 115,
     startTime: "19:30",
     preorder: {
-      label: "Main course",
+      label: "Starter, soup, sushi and main course",
       // 72 hours before the 19:30 start.
       deadline: "2026-12-28T19:30:00+04:00",
-      options: [
-        "Beef Tenderloin with Truffle Pomme Mousseline, Asparagus and Red Wine Teriyaki Jus",
-        "Lobster & Three-Cheese Ravioli in a Silky Lobster Bisque Sauce",
-        "Slow-Braised Lamb Shank with French Pomme Purée and Buttered Seasonal Vegetables",
-        "Mushroom & Truffle Risotto (vegetarian)",
-      ],
+      options: NYE_COURSES.flatMap((c) => c.options),
+      courses: NYE_COURSES,
     },
     desc: "Our seven-course New Year's Eve gala menu at The Seaboards, catered by Ezzy Foods. Seats are limited and prepaid in full to secure your booking.",
     feat: [
@@ -318,7 +371,7 @@ export const DAY_PASSES: DayPassOption[] = [
       "Seven courses: amuse-bouche, starter, soup, sushi, palate cleanser, main course and dessert",
       "A glass of wine, beer or cocktail with dinner",
       "At midnight: a glass of Moët & Chandon, tropical fruit platter, petit fours and matcha truffles",
-      "Main course pre-ordered per guest by 28 December, 19:30",
+      "Starter, soup, sushi and main course pre-ordered per guest by 28 December, 19:30",
       "SCR 1,750 or €115 per guest, all ages",
     ],
   },

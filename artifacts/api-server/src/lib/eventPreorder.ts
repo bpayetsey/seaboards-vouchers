@@ -11,9 +11,16 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { db, storeOrders, storeVouchers, dayPassBookings } from "@workspace/db";
 import { RESORT } from "@workspace/voucher-content";
-import { DAY_PASSES, getDayPass } from "./storeCatalog";
+import { DAY_PASSES, getDayPass, preorderCourses, type PreorderCourse } from "./storeCatalog";
 import { sendEmail } from "./sendgridClient";
 import { logger } from "./logger";
+
+export interface PreorderCourseView {
+  label: string;
+  options: string[];
+  choices: Record<string, number>;
+  complete: boolean;
+}
 
 export interface PreorderView {
   code: string;
@@ -22,11 +29,11 @@ export interface PreorderView {
   start_time: string | null;
   buyer_name: string;
   guests: number;
+  /** Names every pre-ordered course, e.g. "Main course". */
   label: string;
-  options: string[];
   deadline: string;
   open: boolean;
-  choices: Record<string, number>;
+  courses: PreorderCourseView[];
   complete: boolean;
 }
 
@@ -63,21 +70,35 @@ export function formatDeadline(iso: string): string {
   return `${day}, ${time}`;
 }
 
-function cleanChoices(
-  raw: unknown,
-  options: string[],
-): Record<string, number> {
-  const out: Record<string, number> = {};
-  if (!raw || typeof raw !== "object") return out;
-  for (const opt of options) {
-    const n = Number((raw as Record<string, unknown>)[opt] ?? 0);
-    if (Number.isInteger(n) && n > 0) out[opt] = n;
-  }
-  return out;
+/**
+ * Stored key for one option. Single-course events keep the plain option name
+ * (as the Christmas Eve bookings were saved); multi-course events prefix the
+ * course so options never collide.
+ */
+function keyFor(courses: PreorderCourse[], course: PreorderCourse, opt: string): string {
+  return courses.length === 1 ? opt : `${course.label}: ${opt}`;
+}
+
+/** Stored { key: count } → per-course { option: count } (unknown keys dropped). */
+function courseChoices(raw: unknown, courses: PreorderCourse[]): Record<string, number>[] {
+  const src = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  return courses.map((course) => {
+    const out: Record<string, number> = {};
+    for (const opt of course.options) {
+      const n = Number(src[keyFor(courses, course, opt)] ?? 0);
+      if (Number.isInteger(n) && n > 0) out[opt] = n;
+    }
+    return out;
+  });
 }
 
 const sum = (c: Record<string, number>) =>
   Object.values(c).reduce((a, b) => a + b, 0);
+
+/** Guests still missing a choice: the worst course decides. */
+function missingGuests(pax: number, perCourse: Record<string, number>[]): number {
+  return Math.max(0, ...perCourse.map((c) => pax - sum(c)));
+}
 
 async function loadByCode(code: string) {
   const [voucher] = await db
@@ -100,7 +121,14 @@ export async function getPreorder(code: string): Promise<PreorderView | null> {
   if (!found) return null;
   const { order, event, preorder } = found;
   const guests = order.dayPassPax ?? 0;
-  const choices = cleanChoices(order.eventPreorder, preorder.options);
+  const courses = preorderCourses(preorder);
+  const chosen = courseChoices(order.eventPreorder, courses);
+  const views = courses.map((c, i) => ({
+    label: c.label,
+    options: c.options,
+    choices: chosen[i],
+    complete: guests > 0 && sum(chosen[i]) === guests,
+  }));
   return {
     code,
     event_name: event.name,
@@ -109,15 +137,18 @@ export async function getPreorder(code: string): Promise<PreorderView | null> {
     buyer_name: order.buyerName,
     guests,
     label: preorder.label,
-    options: preorder.options,
     deadline: preorder.deadline,
     open: Date.now() < new Date(preorder.deadline).getTime(),
-    choices,
-    complete: guests > 0 && sum(choices) === guests,
+    courses: views,
+    complete: views.every((v) => v.complete),
   };
 }
 
-/** Save the full set of choices; they must add up to the number of guests. */
+/**
+ * Save the full set of choices: { [course]: { option: count } }, each course
+ * adding up to the number of guests. A single-course event also accepts the
+ * older flat { option: count } body.
+ */
 export async function savePreorder(
   code: string,
   raw: unknown,
@@ -128,19 +159,35 @@ export async function savePreorder(
   if (Date.now() >= new Date(preorder.deadline).getTime()) {
     return { error: "closed" };
   }
-  // Reject unknown options or bad counts rather than silently dropping them.
   if (!raw || typeof raw !== "object") return { error: "invalid" };
-  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
-    const n = Number(v);
-    if (!preorder.options.includes(k) || !Number.isInteger(n) || n < 0) {
-      return { error: "invalid" };
-    }
+  const courses = preorderCourses(preorder);
+  let byCourse = raw as Record<string, unknown>;
+  if (courses.length === 1 && !(courses[0].label in byCourse)) {
+    byCourse = { [courses[0].label]: raw };
   }
-  const choices = cleanChoices(raw, preorder.options);
-  if (sum(choices) !== (order.dayPassPax ?? 0)) return { error: "invalid" };
+  const pax = order.dayPassPax ?? 0;
+  const stored: Record<string, number> = {};
+  // Reject unknown courses/options or bad counts rather than silently dropping them.
+  for (const k of Object.keys(byCourse)) {
+    if (!courses.some((c) => c.label === k)) return { error: "invalid" };
+  }
+  for (const course of courses) {
+    const picks = byCourse[course.label];
+    if (!picks || typeof picks !== "object") return { error: "invalid" };
+    let total = 0;
+    for (const [opt, v] of Object.entries(picks as Record<string, unknown>)) {
+      const n = Number(v);
+      if (!course.options.includes(opt) || !Number.isInteger(n) || n < 0) {
+        return { error: "invalid" };
+      }
+      if (n > 0) stored[keyFor(courses, course, opt)] = n;
+      total += n;
+    }
+    if (total !== pax) return { error: "invalid" };
+  }
   await db
     .update(storeOrders)
-    .set({ eventPreorder: choices, updatedAt: new Date() })
+    .set({ eventPreorder: stored, updatedAt: new Date() })
     .where(eq(storeOrders.id, order.id));
   return (await getPreorder(code))!;
 }
@@ -154,7 +201,8 @@ export interface AdminPreorderRow {
   guests: number;
   currency: string;
   total_minor: number;
-  choices: Record<string, number>;
+  /** One { option: count } per course, in course order. */
+  choices: Record<string, number>[];
   complete: boolean;
 }
 
@@ -165,10 +213,10 @@ export interface AdminEventPreorders {
   start_time: string | null;
   label: string;
   deadline: string;
-  options: string[];
   capacity: number | null;
   guests: number;
-  totals: Record<string, number>;
+  /** Kitchen totals per course. */
+  courses: { label: string; options: string[]; totals: Record<string, number> }[];
   missing_guests: number;
   bookings: AdminPreorderRow[];
 }
@@ -189,15 +237,19 @@ export async function listEventPreorders(): Promise<AdminEventPreorders[]> {
           eq(dayPassBookings.status, "booked"),
         ),
       );
-    const totals: Record<string, number> = {};
+    const courses = preorderCourses(event.preorder);
+    const totals = courses.map(() => ({}) as Record<string, number>);
     let guests = 0;
     let missing = 0;
     const bookings: AdminPreorderRow[] = rows.map(({ order, voucher }) => {
       const pax = order.dayPassPax ?? 0;
-      const choices = cleanChoices(order.eventPreorder, event.preorder!.options);
-      for (const [k, n] of Object.entries(choices)) totals[k] = (totals[k] ?? 0) + n;
+      const choices = courseChoices(order.eventPreorder, courses);
+      choices.forEach((c, i) => {
+        for (const [k, n] of Object.entries(c)) totals[i][k] = (totals[i][k] ?? 0) + n;
+      });
       guests += pax;
-      missing += Math.max(0, pax - sum(choices));
+      const miss = missingGuests(pax, choices);
+      missing += miss;
       return {
         order_number: order.orderNumber,
         buyer_name: order.buyerName,
@@ -208,7 +260,7 @@ export async function listEventPreorders(): Promise<AdminEventPreorders[]> {
         currency: order.currency,
         total_minor: Number(order.totalMinor),
         choices,
-        complete: pax > 0 && sum(choices) === pax,
+        complete: pax > 0 && miss === 0,
       };
     });
     out.push({
@@ -218,10 +270,9 @@ export async function listEventPreorders(): Promise<AdminEventPreorders[]> {
       start_time: event.startTime ?? null,
       label: event.preorder.label,
       deadline: event.preorder.deadline,
-      options: event.preorder.options,
       capacity: event.eventCapacity ?? null,
       guests,
-      totals,
+      courses: courses.map((c, i) => ({ label: c.label, options: c.options, totals: totals[i] })),
       missing_guests: missing,
       bookings,
     });
@@ -259,8 +310,8 @@ export async function sendDuePreorderReminders(): Promise<number> {
       );
     for (const { order, voucher } of rows) {
       const pax = order.dayPassPax ?? 0;
-      const choices = cleanChoices(order.eventPreorder, event.preorder.options);
-      if (pax > 0 && sum(choices) === pax) continue;
+      const choices = courseChoices(order.eventPreorder, preorderCourses(event.preorder));
+      if (pax > 0 && missingGuests(pax, choices) === 0) continue;
       const url = preorderUrl(voucher.code);
       if (!url) continue;
 
@@ -275,6 +326,7 @@ export async function sendDuePreorderReminders(): Promise<number> {
 
       const when = formatDeadline(event.preorder.deadline);
       const label = event.preorder.label.toLowerCase();
+      const button = preorderButton(event.preorder.label, preorderCourses(event.preorder).length);
       try {
         await sendEmail({
           to: order.buyerEmail,
@@ -284,7 +336,7 @@ export async function sendDuePreorderReminders(): Promise<number> {
   <h1 style="font-size:22px;color:#1F3A5F;margin:0 0 16px;">${event.name}</h1>
   <p>Hello ${escapeHtml(order.buyerName)},</p>
   <p>Thank you for booking with us. Please choose the <strong>${label}</strong> for each of your ${pax} guest${pax === 1 ? "" : "s"} by <strong>${when}</strong>.</p>
-  <p style="margin:24px 0;"><a href="${url}" style="display:inline-block;background:#1F3A5F;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:8px;font-size:15px;font-weight:bold;">Choose your ${label}</a></p>
+  <p style="margin:24px 0;"><a href="${url}" style="display:inline-block;background:#1F3A5F;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:8px;font-size:15px;font-weight:bold;">${button}</a></p>
   <p style="color:#6b6b6b;font-size:13px;">Voucher code: ${voucher.code}</p>
 </div>`,
         });
@@ -299,6 +351,11 @@ export async function sendDuePreorderReminders(): Promise<number> {
     }
   }
   return sent;
+}
+
+/** Button text for the pre-order link: "Choose your main course" / "Choose your dishes". */
+export function preorderButton(label: string, courseCount: number): string {
+  return courseCount > 1 ? "Choose your dishes" : `Choose your ${label.toLowerCase()}`;
 }
 
 function escapeHtml(v: string): string {

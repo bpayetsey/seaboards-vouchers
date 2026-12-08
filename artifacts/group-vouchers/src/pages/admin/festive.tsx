@@ -13,7 +13,7 @@ interface Row {
   guests: number;
   currency: string;
   total_minor: number;
-  choices: Record<string, number>;
+  choices: Record<string, number>[];
   complete: boolean;
 }
 interface EventPreorders {
@@ -23,10 +23,9 @@ interface EventPreorders {
   start_time: string | null;
   label: string;
   deadline: string;
-  options: string[];
   capacity: number | null;
   guests: number;
-  totals: Record<string, number>;
+  courses: { label: string; options: string[]; totals: Record<string, number> }[];
   missing_guests: number;
   bookings: Row[];
 }
@@ -35,7 +34,11 @@ const money = (minor: number, cur: string) =>
   `${cur.toLowerCase() === "eur" ? "€" : "SCR "}${(minor / 100).toLocaleString("en-US")}`;
 
 function csv(ev: EventPreorders): string {
-  const head = ["Order", "Name", "Email", "Phone", "Voucher", "Guests", "Paid", ...ev.options];
+  const multi = ev.courses.length > 1;
+  const cols = ev.courses.flatMap((c, i) =>
+    c.options.map((o) => ({ i, o, head: multi ? `${c.label}: ${o}` : o })),
+  );
+  const head = ["Order", "Name", "Email", "Phone", "Voucher", "Guests", "Paid", ...cols.map((c) => c.head)];
   const lines = ev.bookings.map((b) =>
     [
       b.order_number ?? "",
@@ -45,7 +48,7 @@ function csv(ev: EventPreorders): string {
       b.voucher_code ?? "",
       String(b.guests),
       money(b.total_minor, b.currency),
-      ...ev.options.map((o) => String(b.choices[o] ?? 0)),
+      ...cols.map(({ i, o }) => String(b.choices[i]?.[o] ?? 0)),
     ]
       .map((v) => `"${v.replace(/"/g, '""')}"`)
       .join(","),
@@ -82,7 +85,7 @@ export default function AdminFestive() {
   return (
     <AdminShell
       title="Festive Pre-orders"
-      subtitle="Bookings for festive dinners and each guest's main course."
+      subtitle="Bookings for festive dinners and each guest's pre-ordered dishes."
     >
       {error && <p className="text-sm text-destructive">{error}</p>}
       {!events && !error && <Skeleton className="h-40 w-full" />}
@@ -115,22 +118,26 @@ export default function AdminFestive() {
           </div>
 
           <Card>
-            <CardContent className="p-5">
-              <div className="text-xs font-bold uppercase tracking-[0.18em] text-accent mb-3">
-                Kitchen totals · {ev.label}
+            <CardContent className="p-5 space-y-5">
+              {ev.courses.map((c) => (
+                <div key={c.label}>
+                  <div className="text-xs font-bold uppercase tracking-[0.18em] text-accent mb-3">
+                    Kitchen totals · {c.label}
+                  </div>
+                  <ul className="space-y-1.5">
+                    {c.options.map((o) => (
+                      <li key={o} className="flex justify-between gap-4 text-sm">
+                        <span>{o}</span>
+                        <span className="font-bold tabular-nums">{c.totals[o] ?? 0}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+              <div className="flex justify-between gap-4 text-sm text-muted-foreground border-t pt-1.5">
+                <span>Guests not fully chosen yet</span>
+                <span className="font-bold tabular-nums">{ev.missing_guests}</span>
               </div>
-              <ul className="space-y-1.5">
-                {ev.options.map((o) => (
-                  <li key={o} className="flex justify-between gap-4 text-sm">
-                    <span>{o}</span>
-                    <span className="font-bold tabular-nums">{ev.totals[o] ?? 0}</span>
-                  </li>
-                ))}
-                <li className="flex justify-between gap-4 text-sm text-muted-foreground border-t pt-1.5">
-                  <span>Not chosen yet</span>
-                  <span className="font-bold tabular-nums">{ev.missing_guests}</span>
-                </li>
-              </ul>
             </CardContent>
           </Card>
 
@@ -154,13 +161,20 @@ export default function AdminFestive() {
                     {b.buyer_phone ? ` · ${b.buyer_phone}` : ""} · {b.voucher_code} ·{" "}
                     {money(b.total_minor, b.currency)}
                   </div>
-                  {Object.keys(b.choices).length > 0 && (
+                  {b.choices.some((c) => Object.keys(c).length > 0) && (
                     <ul className="text-sm">
-                      {Object.entries(b.choices).map(([o, n]) => (
-                        <li key={o}>
-                          {n} × {o}
-                        </li>
-                      ))}
+                      {b.choices.flatMap((c, i) =>
+                        Object.entries(c).map(([o, n]) => (
+                          <li key={`${i}-${o}`}>
+                            {ev.courses.length > 1 && (
+                              <span className="text-muted-foreground">
+                                {ev.courses[i]?.label}:{" "}
+                              </span>
+                            )}
+                            {n} × {o}
+                          </li>
+                        )),
+                      )}
                     </ul>
                   )}
                 </CardContent>

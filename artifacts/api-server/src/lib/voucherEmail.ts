@@ -1,5 +1,5 @@
 import { RESORT, REDEMPTION_WINDOW } from "@workspace/voucher-content";
-import { getPreorder, preorderUrl, formatDeadline } from "./eventPreorder";
+import { getPreorder, preorderUrl, formatDeadline, preorderButton } from "./eventPreorder";
 import { resolveVoucherByCode, buildVoucherPdf } from "./voucherPdf";
 import { sendEmail } from "./sendgridClient";
 import { logger } from "./logger";
@@ -108,7 +108,7 @@ export async function sendIssuedVoucherEmail({
       ${
         pre && preUrl
           ? `<p>Please choose the <strong>${escapeHtml(preLabel)}</strong> for each of your ${pre.guests} guest${pre.guests === 1 ? "" : "s"} by <strong>${escapeHtml(formatDeadline(pre.deadline))}</strong>.</p>
-      <p style="margin:20px 0;"><a href="${escapeHtml(preUrl)}" style="display:inline-block;background:#1F3A5F;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:8px;font-size:15px;font-weight:bold;">Choose your ${escapeHtml(preLabel)}</a></p>`
+      <p style="margin:20px 0;"><a href="${escapeHtml(preUrl)}" style="display:inline-block;background:#1F3A5F;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:8px;font-size:15px;font-weight:bold;">${escapeHtml(preorderButton(pre.label, pre.courses.length))}</a></p>`
           : ""
       }
       <p>Your voucher is attached to this email as a PDF.${
