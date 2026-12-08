@@ -21,6 +21,9 @@ import {
   FESTIVE_MENU_TITLE,
   FESTIVE_MENU_INTRO,
   FESTIVE_SECTIONS,
+  NEW_YEAR_MENU_TITLE,
+  NEW_YEAR_MENU_INTRO,
+  NEW_YEAR_SECTIONS,
   type MenuSection,
 } from "@workspace/voucher-content";
 
@@ -239,7 +242,7 @@ function drawDish(
   cur.y -= 4;
 }
 
-export type MenuKind = "half-board" | "day-pass" | "festive";
+export type MenuKind = "half-board" | "day-pass" | "festive" | "new-year";
 
 interface MenuConfig {
   /** Small gold label above the title. */
@@ -278,6 +281,15 @@ const MENUS: Record<MenuKind, MenuConfig> = {
     title: FESTIVE_MENU_TITLE,
     intro: FESTIVE_MENU_INTRO,
     sections: FESTIVE_SECTIONS,
+    dessert: null,
+    breakfast: false,
+    compact: true,
+  },
+  "new-year": {
+    label: "NEW YEAR'S EVE GALA",
+    title: NEW_YEAR_MENU_TITLE,
+    intro: NEW_YEAR_MENU_INTRO,
+    sections: NEW_YEAR_SECTIONS,
     dessert: null,
     breakfast: false,
     compact: true,

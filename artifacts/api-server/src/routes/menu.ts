@@ -14,11 +14,14 @@ router.get("/menu/pdf", async (req, res) => {
       ? "day-pass"
       : req.query.type === "festive"
         ? "festive"
-        : "half-board";
+        : req.query.type === "new-year"
+          ? "new-year"
+          : "half-board";
   const fileName = {
     "half-board": "seaboards-menu",
     "day-pass": "seaboards-day-pass-menu",
     festive: "seaboards-christmas-eve-menu",
+    "new-year": "seaboards-new-years-eve-menu",
   }[kind];
   try {
     const pdf = await buildMenuPdf(kind);

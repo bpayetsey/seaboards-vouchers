@@ -817,3 +817,68 @@ export const FESTIVE_SECTIONS: MenuSection[] = [
   },
 ];
 
+
+// ── Festive menu: New Year's Eve gala dinner ────────────────────────────────
+
+export const NEW_YEAR_MENU_TITLE = "New Year\u2019s Eve Gala Dinner";
+
+export const NEW_YEAR_MENU_INTRO =
+  "Thursday 31 December 2026 from 19:30 \u00b7 SCR 1,750 (or \u20ac115) per guest, all ages. Includes a welcome drink, a glass of wine, beer or cocktail with dinner, and a glass of Mo\u00ebt & Chandon at midnight. Catered by Ezzy Foods at The Seaboards.";
+
+export const NEW_YEAR_SECTIONS: MenuSection[] = [
+  {
+    title: "Amuse-Bouche",
+    items: [
+      dish("Salmon Nigiri & Dragon Roll"),
+      dish("Caprese Crostini", true),
+      dish("Marinated Mussel with Crushed Avocado and Tobiko"),
+      dish("Beef Rellena with Crisp Pancetta"),
+    ],
+  },
+  {
+    title: "Starter",
+    items: [
+      dish("Poached Chicken Feuillet\u00e9 with Wild Mushroom and Leek Fondue, Jus de Poulet"),
+      dish("Seared Scallops with Miso Butter, Maitake and Shimeji Mushrooms, Cured Egg Yolk"),
+      dish("Burrata & Grilled Peach with Vine Tomato and Basil Oil", true),
+    ],
+  },
+  {
+    title: "Soup",
+    items: [
+      dish("Lobster Bisque with Cognac Cream"),
+      dish("Roasted Mushroom Velout\u00e9 with Truffle Oil", true),
+    ],
+  },
+  {
+    title: "Sushi",
+    items: [
+      dish("Chef\u2019s Omakase: Three Nigiri from the Day\u2019s Finest Catch"),
+      dish("Garden Futomaki with Avocado, Cucumber and Mango", true),
+    ],
+  },
+  {
+    title: "Palate Cleanser",
+    items: [dish("Champagne & Mango Granita"), dish("Pineapple & Mint Sorbet")],
+  },
+  {
+    title: "Main Course",
+    items: [
+      dish("Beef Tenderloin with Truffle Pomme Mousseline, Asparagus and Red Wine Teriyaki Jus"),
+      dish("Lobster & Three-Cheese Ravioli in a Silky Lobster Bisque Sauce"),
+      dish("Slow-Braised Lamb Shank with French Pomme Pur\u00e9e and Buttered Seasonal Vegetables"),
+      dish("Mushroom & Truffle Risotto", true),
+    ],
+  },
+  {
+    title: "Dessert",
+    items: [
+      dish("Chocolate Fondant with Vanilla Bean Ice Cream and Fresh Strawberries"),
+      dish("Mango & Passion Fruit Pavlova with Passion Fruit Coulis"),
+    ],
+  },
+  {
+    title: "At the Stroke of Midnight",
+    items: [dish("A Glass of Mo\u00ebt & Chandon, Tropical Fruit Platter, Petit Fours and Matcha Truffles")],
+  },
+];

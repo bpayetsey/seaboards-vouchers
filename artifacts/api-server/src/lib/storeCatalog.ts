@@ -286,6 +286,42 @@ export const DAY_PASSES: DayPassOption[] = [
       "SCR 1,250 or €82 per guest, all ages",
     ],
   },
+  {
+    id: "new-years-eve-dinner-2026",
+    name: "New Year's Eve Gala Dinner",
+    pricing: "per_person",
+    rate: 1750,
+    unit: "guest",
+    maxGuests: 24,
+    maxChildren: 0,
+    childRate: 1750,
+    childAges: "all ages",
+    hours: "Thursday 31 December 2026 · 19:30",
+    eventDate: "2026-12-31",
+    eventCapacity: 24,
+    eurRate: 115,
+    startTime: "19:30",
+    preorder: {
+      label: "Main course",
+      // 72 hours before the 19:30 start.
+      deadline: "2026-12-28T19:30:00+04:00",
+      options: [
+        "Beef Tenderloin with Truffle Pomme Mousseline, Asparagus and Red Wine Teriyaki Jus",
+        "Lobster & Three-Cheese Ravioli in a Silky Lobster Bisque Sauce",
+        "Slow-Braised Lamb Shank with French Pomme Purée and Buttered Seasonal Vegetables",
+        "Mushroom & Truffle Risotto (vegetarian)",
+      ],
+    },
+    desc: "Our seven-course New Year's Eve gala menu at The Seaboards, catered by Ezzy Foods. Seats are limited and prepaid in full to secure your booking.",
+    feat: [
+      "Welcome drink on arrival",
+      "Seven courses: amuse-bouche, starter, soup, sushi, palate cleanser, main course and dessert",
+      "A glass of wine, beer or cocktail with dinner",
+      "At midnight: a glass of Moët & Chandon, tropical fruit platter, petit fours and matcha truffles",
+      "Main course pre-ordered per guest by 28 December, 19:30",
+      "SCR 1,750 or €115 per guest, all ages",
+    ],
+  },
 ];
 
 /** True for one-off ticketed events (fixed date, own seat limit). */

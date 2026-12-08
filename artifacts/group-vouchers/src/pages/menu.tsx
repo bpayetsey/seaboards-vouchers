@@ -19,9 +19,12 @@ import {
   FESTIVE_MENU_TITLE,
   FESTIVE_MENU_INTRO,
   FESTIVE_SECTIONS,
+  NEW_YEAR_MENU_TITLE,
+  NEW_YEAR_MENU_INTRO,
+  NEW_YEAR_SECTIONS,
 } from "@workspace/voucher-content";
 
-export type MenuVariant = "half-board" | "day-pass" | "festive";
+export type MenuVariant = "half-board" | "day-pass" | "festive" | "new-year";
 
 const MENU_CONFIG = {
   "half-board": {
@@ -51,7 +54,7 @@ const MENU_CONFIG = {
     image: undefined as string | undefined,
   },
   festive: {
-    label: "Festive",
+    label: "Christmas",
     title: FESTIVE_MENU_TITLE,
     intro: FESTIVE_MENU_INTRO,
     sections: FESTIVE_SECTIONS,
@@ -63,6 +66,20 @@ const MENU_CONFIG = {
     breakfast: false,
     href: "/menu/festive",
     image: "/menus/christmas-eve-menu.jpg",
+  },
+  "new-year": {
+    label: "New Year",
+    title: NEW_YEAR_MENU_TITLE,
+    intro: NEW_YEAR_MENU_INTRO,
+    sections: NEW_YEAR_SECTIONS,
+    dessert: null,
+    breakfastNote: undefined as string | undefined,
+    // Shows the designed gala menu card itself, and downloads it.
+    pdfUrl: "/menus/new-years-eve-menu.pdf",
+    pdfName: "seaboards-new-years-eve-menu.pdf",
+    breakfast: false,
+    href: "/menu/new-year",
+    image: "/menus/new-years-eve-menu.jpg",
   },
 } as const;
 
@@ -127,7 +144,7 @@ export default function Menu({
             aria-label="Choose a menu"
             className="mt-5 inline-flex rounded-full border border-accent/50 p-1 font-sans text-[12.5px] font-semibold uppercase tracking-[0.12em]"
           >
-            {(["half-board", "day-pass", "festive"] as const).map((v) => (
+            {(["half-board", "day-pass", "festive", "new-year"] as const).map((v) => (
               <Link
                 key={v}
                 href={MENU_CONFIG[v].href}

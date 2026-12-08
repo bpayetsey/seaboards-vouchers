@@ -805,11 +805,19 @@ function Storefront({ config }: { config: StorefrontConfig }) {
             <p className="text-sm text-muted-foreground mb-5">
               Book your seats for our festive dinners at The Seaboards. Seats
               are limited and paid in full online to confirm your booking.{" "}
+See the menus:{" "}
               <Link
                 href="/menu/festive"
                 className="text-primary underline underline-offset-2 font-medium whitespace-nowrap"
               >
-                See the full festive menu
+                Christmas Eve
+              </Link>{" "}
+              &middot;{" "}
+              <Link
+                href="/menu/new-year"
+                className="text-primary underline underline-offset-2 font-medium whitespace-nowrap"
+              >
+                New Year&rsquo;s Eve
               </Link>
               .
             </p>

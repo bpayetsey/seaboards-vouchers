@@ -240,6 +240,9 @@ function Router() {
       <Route path="/menu/festive">
         <Menu variant="festive" />
       </Route>
+      <Route path="/menu/new-year">
+        <Menu variant="new-year" />
+      </Route>
       <Route path="/corporate-lunch" component={CorporateLunch} />
       <Route path="/preorder/:code" component={Preorder} />
       <Route path="/group/:statusToken" component={GroupDashboard} />
