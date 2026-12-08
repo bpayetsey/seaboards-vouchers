@@ -1,3 +1,4 @@
+import { withLaunchPerk } from "./launchPerk";
 import crypto from "node:crypto";
 import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, ne } from "drizzle-orm";
 import {
@@ -121,7 +122,7 @@ export async function getStorefrontConfig() {
     symbol: SYMBOLS[CUR] ?? "",
     instalments: SETTINGS.instalments,
     interval_days: SETTINGS.intervalDays,
-    catalog: await getEffectiveCatalog(),
+    catalog: await withLaunchPerk(await getEffectiveCatalog()),
     gift: GIFT,
     day_passes: await storefrontDayPasses(),
     promo_banner: await getPromoBanner(),

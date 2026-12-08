@@ -16,12 +16,16 @@ import {
 import {
   RESORT,
   VOUCHER_TERMS,
+  RESIDENT_STAY_TERMS,
+  RESIDENT_STAY_TITLE,
+  RESIDENT_STAY_TAGLINE,
   DAY_PASS_TERMS,
   EVENT_TERMS,
   TERMS_ACCEPTANCE,
   REDEMPTION_WINDOW,
 } from "@workspace/voucher-content";
 import { isEventPass } from "./storeCatalog";
+import { LAUNCH_PERK, voucherHasLaunchPerk } from "./launchPerk";
 
 /** Header line on event vouchers, in place of the Golden Jubilee tagline. */
 export const EVENT_TAGLINE = "Festive Dining \u00b7 Catered by Ezzy Foods";
@@ -42,6 +46,10 @@ export interface ResolvedVoucher {
   /** Header overrides for event vouchers (no Golden Jubilee branding). */
   tagline?: string;
   title?: string;
+  /** Stay vouchers issued from the residents' offer start use its terms. */
+  residentTerms?: boolean;
+  /** Extra line under the value, e.g. the SCR 1,000 food & beverage credit. */
+  perk?: string;
   /** Lower-cased emails allowed to download this voucher from the dashboard. */
   authorizedEmails: string[];
 }
@@ -66,6 +74,7 @@ export async function resolveVoucherByCode(
     const authorizedEmails: string[] = [];
     let kind: ResolvedVoucher["kind"] = "stay";
     let title: string | undefined;
+    let productId: string | null = null;
     if (storeVoucher.orderId) {
       const [order] = await db
         .select()
@@ -73,10 +82,23 @@ export async function resolveVoucherByCode(
         .where(eq(storeOrders.id, storeVoucher.orderId));
       if (order) {
         authorizedEmails.push(lower(order.buyerEmail));
+        productId = order.productId;
         if (order.type === "day_pass") {
           kind = isEventPass(order.productId) ? "event" : "day_pass";
           if (kind === "event") title = order.productName;
         }
+      }
+    }
+    // Stay vouchers issued from the residents' offer start carry its header,
+    // terms and (for the first 100 One-Bedroom vouchers) the F&B credit line.
+    const resident =
+      kind === "stay" && !!storeVoucher.orderId && storeVoucher.createdAt >= LAUNCH_PERK.since;
+    let perk: string | undefined;
+    if (resident) {
+      try {
+        if (await voucherHasLaunchPerk({ ...storeVoucher, productId })) perk = LAUNCH_PERK.label;
+      } catch {
+        perk = undefined;
       }
     }
     return {
@@ -86,6 +108,10 @@ export async function resolveVoucherByCode(
       expiresAt: storeVoucher.expiresAt,
       kind,
       ...(kind === "event" ? { tagline: EVENT_TAGLINE, title } : {}),
+      ...(resident
+        ? { tagline: RESIDENT_STAY_TAGLINE, title: RESIDENT_STAY_TITLE, residentTerms: true }
+        : {}),
+      ...(perk ? { perk } : {}),
       authorizedEmails,
     };
   }
@@ -243,7 +269,7 @@ export async function buildVoucherPdf(
 
   // --- Voucher code panel ------------------------------------------------
   y -= 24;
-  const panelHeight = 96;
+  const panelHeight = voucher.perk ? 112 : 96;
   const panelTop = y;
   page.drawRectangle({
     x: MARGIN,
@@ -269,6 +295,10 @@ export async function buildVoucherPdf(
     ? `Valid until ${formatDate(voucher.expiresAt)}`
     : REDEMPTION_WINDOW;
   drawCentered(`${valueText}    \u00b7    ${validityText}`, helv, 10, INK);
+  if (voucher.perk) {
+    y -= 14;
+    drawCentered(voucher.perk, helvBold, 9.5, GOLD);
+  }
 
   y = panelTop - panelHeight - 28;
 
@@ -298,7 +328,9 @@ export async function buildVoucherPdf(
       ? EVENT_TERMS
       : voucher.kind === "day_pass"
         ? DAY_PASS_TERMS
-        : VOUCHER_TERMS;
+        : voucher.residentTerms
+          ? RESIDENT_STAY_TERMS
+          : VOUCHER_TERMS;
   for (const section of terms) {
     page.drawText(section.title, {
       x: MARGIN,

@@ -81,6 +81,7 @@ export async function sendIssuedVoucherEmail({
     `Thank you — your ${offerTitle} voucher has been issued.`,
     "",
     `Voucher code: ${code}`,
+    ...(voucher.perk ? [voucher.perk] : []),
     `Validity: ${validity}`,
     "",
     ...(preText ? [preText, ""] : []),
@@ -104,6 +105,7 @@ export async function sendIssuedVoucherEmail({
         <div style="font-size:11px; letter-spacing:2px; color:#6b6b6b; text-transform:uppercase;">Voucher code</div>
         <div style="font-size:24px; font-weight:bold; color:#1F3A5F; margin:6px 0;">${escapeHtml(code)}</div>
         <div style="font-size:13px; color:#21211f;">${escapeHtml(validity)}</div>
+        ${voucher.perk ? `<div style="font-size:13px; color:#B8860B; font-weight:bold; margin-top:6px;">${escapeHtml(voucher.perk)}</div>` : ""}
       </div>
       ${
         pre && preUrl

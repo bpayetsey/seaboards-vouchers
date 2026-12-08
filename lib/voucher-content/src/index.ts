@@ -78,6 +78,54 @@ export const VOUCHER_TERMS: TermsSection[] = [
   },
 ];
 
+/** Header for Half Board stay vouchers issued from 9 December 2026 (residents' offer). */
+export const RESIDENT_STAY_TITLE = "Half Board Stay Voucher";
+export const RESIDENT_STAY_TAGLINE = "Resident Rate \u00b7 Anse La Mouche, Mah\u00e9";
+
+/**
+ * Condensed terms printed on Half Board stay vouchers issued from 9 December
+ * 2026 (the residents' offer). Vouchers issued before then keep
+ * {@link VOUCHER_TERMS} (the Golden Jubilee terms they were sold under).
+ */
+export const RESIDENT_STAY_TERMS: TermsSection[] = [
+  {
+    title: "1. The Offer",
+    clauses: [
+      "Half Board Stay Vouchers are sold per room, per night, at the rate paid at purchase, with a minimum stay of one (1) night. Each voucher is valid only for the apartment type purchased: One-Bedroom Apartment (up to 2 adults) or Two-Bedroom Apartment (up to 4 persons).",
+    ],
+  },
+  {
+    title: "2. What's Included",
+    clauses: [
+      "Half Board for the named adult occupants: daily breakfast and a two-course dinner from the half-board menu. Beverages are not included.",
+      "Children may stay free on a shared-room basis where capacity allows; a breakfast supplement of SCR 295 per child per day applies.",
+    ],
+  },
+  {
+    title: "3. SCR 1,000 Food & Beverage Credit",
+    clauses: [
+      "The first one hundred (100) One-Bedroom Half Board vouchers sold from 9 December 2026 include a SCR 1,000 food & beverage credit. Vouchers that include it say so on the front.",
+      "The credit is used on one day of the stay at The Seaboards restaurant (Ezzy Foods), on food and drinks beyond the included meals. It cannot be exchanged for cash, gives no change, and any unused balance is forfeited.",
+    ],
+  },
+  {
+    title: "4. Payment & Voucher Issue",
+    clauses: [
+      "Pay in full and the voucher is issued once payment clears. Under a three-payment plan, the voucher is issued once the final instalment has cleared.",
+      "If an instalment is missed, up to three reminders are sent over 14 days; if still unpaid, the booking is cancelled and amounts paid convert to non-refundable Ezzy Group Credit (valid 12 months). No amount paid is refundable in cash.",
+    ],
+  },
+  {
+    title: "5. Validity & Booking",
+    clauses: [
+      "Vouchers are valid for twelve (12) months from purchase, until the date shown on the voucher. Stays are subject to availability and must be reserved in advance on " +
+        RESORT.reservationsPhone +
+        " (WhatsApp available).",
+      "Vouchers may not be re-sold and cannot be combined with any other promotion. This offer is governed by the laws of the Republic of Seychelles.",
+    ],
+  },
+];
+
 /**
  * Condensed Day Pass Terms & Conditions. Day Passes are a separate product from
  * the Golden Jubilee Stay Voucher and are issued through the same storefront →
