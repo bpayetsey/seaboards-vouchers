@@ -424,7 +424,8 @@ export const GetStorefrontConfigResponse = zod.object({
   "was": zod.number().describe('Original per-night price (struck through)'),
   "minNights": zod.number().describe('Minimum number of nights that can be booked'),
   "desc": zod.string(),
-  "feat": zod.array(zod.string())
+  "feat": zod.array(zod.string()),
+  "saleEndsAt": zod.string().optional().describe('ISO time a limited-time sale price ends. Present only while the sale runs.')
 })),
   "gift": zod.object({
   "id": zod.string(),

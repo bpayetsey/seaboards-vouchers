@@ -365,6 +365,8 @@ export interface StorefrontCatalogItem {
   minNights: number;
   desc: string;
   feat: string[];
+  /** ISO time a limited-time sale price ends. Present only while the sale runs. */
+  saleEndsAt?: string;
 }
 
 export interface StorefrontGift {

@@ -251,6 +251,37 @@ function getStripe(publishableKey: string): Promise<Stripe | null> {
   return p;
 }
 
+/** Flashing "special offer" badge with a live countdown to the sale's end. */
+function SaleCountdownBadge({ endsAt }: { endsAt: string }) {
+  const end = new Date(endsAt).getTime();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const left = end - now;
+  if (!Number.isFinite(end) || left <= 0) return null;
+  const s = Math.floor(left / 1000);
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  const two = (n: number) => String(n).padStart(2, "0");
+  return (
+    <div
+      role="timer"
+      aria-label="Special offer countdown"
+      className="mb-3 flex items-center justify-center gap-2 rounded-lg bg-red-600 px-3 py-2 text-white shadow-md animate-pulse motion-reduce:animate-none"
+    >
+      <span className="h-2 w-2 shrink-0 rounded-full bg-white" />
+      <span className="text-[11px] font-extrabold uppercase tracking-wider">Special offer ends in</span>
+      <span className="font-mono text-[13px] font-extrabold tabular-nums">
+        {d}d {two(h)}h {two(m)}m {two(sec)}s
+      </span>
+    </div>
+  );
+}
+
 export default function Home() {
   const { data: config, isLoading } = useGetStorefrontConfig();
 
@@ -927,6 +958,7 @@ See the menus:{" "}
                     : "border-border hover:border-primary/40"
                 } ${item.featured ? "ring-1 ring-accent/40" : ""}`}
               >
+                {item.saleEndsAt ? <SaleCountdownBadge endsAt={item.saleEndsAt} /> : null}
                 <div className="flex items-center justify-between mb-2">
                   <span className="inline-block rounded-full bg-secondary text-secondary-foreground font-bold text-[11px] px-2.5 py-0.5 uppercase tracking-wide">
                     {item.ribbon}

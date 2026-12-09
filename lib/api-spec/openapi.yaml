@@ -3687,6 +3687,9 @@ components:
           type: array
           items:
             type: string
+        saleEndsAt:
+          type: string
+          description: ISO time a limited-time sale price ends. Present only while the sale runs.
     StorefrontGift:
       type: object
       required: [id, type, name, amounts, min]

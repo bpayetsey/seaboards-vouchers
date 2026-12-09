@@ -42,6 +42,8 @@ export interface CatalogItem {
   minNights: number;
   desc: string;
   feat: string[];
+  /** ISO time a limited-time sale price ends; set only while the sale runs. */
+  saleEndsAt?: string;
 }
 
 export const CATALOG: CatalogItem[] = [
@@ -461,7 +463,12 @@ export async function getEffectiveCatalog(
       launchPriceActive() &&
       LAUNCH_PRICE.rate < base.rate
     ) {
-      return { ...base, was: Math.max(base.rate, base.was), rate: LAUNCH_PRICE.rate };
+      return {
+        ...base,
+        was: Math.max(base.rate, base.was),
+        rate: LAUNCH_PRICE.rate,
+        saleEndsAt: LAUNCH_PRICE.until.toISOString(),
+      };
     }
     return base;
   });
