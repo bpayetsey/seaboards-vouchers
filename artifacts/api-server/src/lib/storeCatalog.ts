@@ -10,6 +10,7 @@
  * the storefront, order validation and group split pricing stay consistent.
  */
 
+import { LAUNCH_PRICE, launchPriceActive } from "./launchPrice";
 import { db, storeCatalogPrices } from "@workspace/db";
 
 export const SYMBOLS: Record<string, string> = {
@@ -437,7 +438,10 @@ export function paxFor({
  * built-in defaults if the overrides can't be read, so the storefront never
  * goes dark over a transient DB issue.
  */
-export async function getEffectiveCatalog(): Promise<CatalogItem[]> {
+export async function getEffectiveCatalog(
+  opts: { includeSale?: boolean } = {},
+): Promise<CatalogItem[]> {
+  const includeSale = opts.includeSale ?? true;
   let overrides: Record<string, { rate: number; was: number }> = {};
   try {
     const rows = await db.select().from(storeCatalogPrices);
@@ -449,7 +453,17 @@ export async function getEffectiveCatalog(): Promise<CatalogItem[]> {
   }
   return CATALOG.map((item) => {
     const o = overrides[item.id];
-    return o ? { ...item, rate: o.rate, was: o.was } : item;
+    const base = o ? { ...item, rate: o.rate, was: o.was } : item;
+    // Limited-time sale: lower price, regular price struck through. Auto-expires.
+    if (
+      includeSale &&
+      item.id === LAUNCH_PRICE.productId &&
+      launchPriceActive() &&
+      LAUNCH_PRICE.rate < base.rate
+    ) {
+      return { ...base, was: Math.max(base.rate, base.was), rate: LAUNCH_PRICE.rate };
+    }
+    return base;
   });
 }
 

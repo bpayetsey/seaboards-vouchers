@@ -35,7 +35,7 @@ export interface AdminCatalogPrices {
  */
 export async function listCatalogPrices(): Promise<AdminCatalogPrices> {
   const [catalog, dayPasses] = await Promise.all([
-    getEffectiveCatalog(),
+    getEffectiveCatalog({ includeSale: false }),
     getEffectiveDayPasses(),
   ]);
   const cur = SETTINGS.currency;
