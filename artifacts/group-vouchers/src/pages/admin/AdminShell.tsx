@@ -25,6 +25,7 @@ import {
   Megaphone,
   UtensilsCrossed,
   Banknote,
+  BadgePercent,
 } from "lucide-react";
 
 const NAV = [
@@ -37,6 +38,7 @@ const NAV = [
   { href: "/admin/lunch-calendar", label: "Lunch Calendar", icon: CalendarDays },
   { href: "/admin/cash-booking", label: "Cash Booking", icon: Banknote },
   { href: "/admin/vouchers", label: "Vouchers", icon: Ticket },
+  { href: "/admin/offer-report", label: "Offer Report", icon: BadgePercent },
   { href: "/admin/pricing", label: "Pricing", icon: Tag },
   { href: "/admin/site-content", label: "Promo Banner", icon: Megaphone },
   { href: "/admin/gallery", label: "Gallery", icon: Image },

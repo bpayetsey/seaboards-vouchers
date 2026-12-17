@@ -29,6 +29,7 @@ import type {
   AdminCorporateLunchRequests,
   AdminGroupOrders,
   AdminInbox,
+  AdminOfferReport,
   AdminOrders,
   AdminOverview,
   AdminSession,
@@ -2840,6 +2841,83 @@ export function useGetAdminVisitors<TData = Awaited<ReturnType<typeof getAdminVi
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetAdminVisitorsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetAdminOfferReportUrl = () => {
+
+
+
+
+  return `/api/admin/offer-report`
+}
+
+/**
+ * @summary Report on the One-Bedroom Half Board sale offer (first 100 get SCR 500 credit)
+ */
+export const getAdminOfferReport = async ( options?: RequestInit): Promise<AdminOfferReport> => {
+
+  return customFetch<AdminOfferReport>(getGetAdminOfferReportUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminOfferReportQueryKey = () => {
+    return [
+    `/api/admin/offer-report`
+    ] as const;
+    }
+
+
+export const getGetAdminOfferReportQueryOptions = <TData = Awaited<ReturnType<typeof getAdminOfferReport>>, TError = ErrorType<ApiError>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminOfferReport>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminOfferReportQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminOfferReport>>> = ({ signal }) => getAdminOfferReport({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminOfferReport>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminOfferReportQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminOfferReport>>>
+export type GetAdminOfferReportQueryError = ErrorType<ApiError>
+
+
+/**
+ * @summary Report on the One-Bedroom Half Board sale offer (first 100 get SCR 500 credit)
+ */
+
+export function useGetAdminOfferReport<TData = Awaited<ReturnType<typeof getAdminOfferReport>>, TError = ErrorType<ApiError>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminOfferReport>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminOfferReportQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

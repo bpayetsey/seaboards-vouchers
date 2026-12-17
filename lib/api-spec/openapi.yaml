@@ -1203,6 +1203,30 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /admin/offer-report:
+    get:
+      operationId: getAdminOfferReport
+      tags: [admin]
+      summary: Report on the One-Bedroom Half Board sale offer (first 100 get SCR 500 credit)
+      responses:
+        "200":
+          description: Offer report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminOfferReport"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Not approved staff
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /admin/overview:
     get:
       operationId: getAdminOverview
@@ -4434,6 +4458,91 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AdminCorporateLunchCalendarDay"
+    AdminOfferVoucher:
+      type: object
+      required: [order_number, code, buyer_name, buyer_email, buyer_phone, product_name, total_minor, status, bought_at, has_credit, place, payment_method]
+      properties:
+        order_number:
+          type: string
+        code:
+          type: string
+        buyer_name:
+          type: string
+        buyer_email:
+          type: string
+        buyer_phone:
+          type: ["string", "null"]
+        product_name:
+          type: string
+        total_minor:
+          type: integer
+        status:
+          type: string
+        bought_at:
+          type: string
+        has_credit:
+          type: boolean
+        place:
+          type: ["integer", "null"]
+          description: Place in the first 100 (1-100) when the voucher carries the credit
+        payment_method:
+          type: string
+    AdminOfferInProgress:
+      type: object
+      required: [order_number, buyer_name, buyer_email, product_name, total_minor, instalments, paid_instalments, started_at]
+      properties:
+        order_number:
+          type: string
+        buyer_name:
+          type: string
+        buyer_email:
+          type: string
+        product_name:
+          type: string
+        total_minor:
+          type: integer
+        instalments:
+          type: integer
+        paid_instalments:
+          type: integer
+        started_at:
+          type: string
+    AdminOfferReport:
+      type: object
+      required: [limit, sold, remaining, credit_per_voucher, credit_committed, sale_price, regular_price, discount_given, nights_sold, revenue_minor, offer_starts, offer_ends, vouchers, in_progress]
+      properties:
+        limit:
+          type: integer
+        sold:
+          type: integer
+        remaining:
+          type: integer
+        credit_per_voucher:
+          type: number
+        credit_committed:
+          type: number
+        sale_price:
+          type: number
+        regular_price:
+          type: number
+        discount_given:
+          type: number
+        nights_sold:
+          type: integer
+        revenue_minor:
+          type: integer
+        offer_starts:
+          type: string
+        offer_ends:
+          type: string
+        vouchers:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminOfferVoucher"
+        in_progress:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminOfferInProgress"
     BlockedDate:
       type: object
       required: [date, reason]

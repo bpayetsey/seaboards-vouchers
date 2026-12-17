@@ -881,6 +881,54 @@ export interface AdminCorporateLunchCalendar {
   days: AdminCorporateLunchCalendarDay[];
 }
 
+export interface AdminOfferVoucher {
+  order_number: string;
+  code: string;
+  buyer_name: string;
+  buyer_email: string;
+  /** @nullable */
+  buyer_phone: string | null;
+  product_name: string;
+  total_minor: number;
+  status: string;
+  bought_at: string;
+  has_credit: boolean;
+  /**
+     * Place in the first 100 (1-100) when the voucher carries the credit
+     * @nullable
+     */
+  place: number | null;
+  payment_method: string;
+}
+
+export interface AdminOfferInProgress {
+  order_number: string;
+  buyer_name: string;
+  buyer_email: string;
+  product_name: string;
+  total_minor: number;
+  instalments: number;
+  paid_instalments: number;
+  started_at: string;
+}
+
+export interface AdminOfferReport {
+  limit: number;
+  sold: number;
+  remaining: number;
+  credit_per_voucher: number;
+  credit_committed: number;
+  sale_price: number;
+  regular_price: number;
+  discount_given: number;
+  nights_sold: number;
+  revenue_minor: number;
+  offer_starts: string;
+  offer_ends: string;
+  vouchers: AdminOfferVoucher[];
+  in_progress: AdminOfferInProgress[];
+}
+
 export interface BlockedDate {
   date: string;
   /** @nullable */

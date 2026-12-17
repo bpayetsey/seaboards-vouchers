@@ -35,6 +35,7 @@ import AdminCorporateLunch from "@/pages/admin/corporate-lunch";
 import AdminFestive from "@/pages/admin/festive";
 import Preorder from "@/pages/preorder";
 import AdminLunchCalendar from "@/pages/admin/lunch-calendar";
+import AdminOfferReport from "@/pages/admin/offer-report";
 
 const queryClient = new QueryClient();
 
@@ -328,6 +329,11 @@ function Router() {
       <Route path="/admin/corporate-lunch">
         <ProtectedAdmin>
           <AdminCorporateLunch />
+        </ProtectedAdmin>
+      </Route>
+      <Route path="/admin/offer-report">
+        <ProtectedAdmin>
+          <AdminOfferReport />
         </ProtectedAdmin>
       </Route>
       <Route path="/admin/lunch-calendar">

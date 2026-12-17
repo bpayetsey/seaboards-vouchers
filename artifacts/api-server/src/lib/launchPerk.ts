@@ -15,6 +15,8 @@ import type { CatalogItem } from "./storeCatalog";
 export const LAUNCH_PERK = {
   productIds: ["one-bedroom"],
   limit: 100,
+  /** Food & beverage credit per qualifying voucher, in SCR. */
+  credit: 500,
   since: new Date("2026-12-09T00:00:00+04:00"),
   /** Orders placed from this moment on no longer qualify (end of 24 Dec 2026). */
   until: new Date("2026-12-25T00:00:00+04:00"),

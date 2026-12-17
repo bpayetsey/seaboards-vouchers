@@ -1,7 +1,9 @@
 import { Router, type IRouter } from "express";
+import { getOfferReport } from "../lib/offerReport";
 import {
   GetAdminMeResponse,
   GetAdminOverviewResponse,
+  GetAdminOfferReportResponse,
   GetAdminOrdersDetailedResponse,
   GetAdminGroupOrdersResponse,
   RetryInstalmentParams,
@@ -85,6 +87,15 @@ const router: IRouter = Router();
 router.get("/admin/me", requireStaff, (req, res) => {
   const { userEmail } = req as StaffRequest;
   return res.json(GetAdminMeResponse.parse({ email: userEmail, staff: true }));
+});
+
+router.get("/admin/offer-report", requireStaff, async (req, res) => {
+  try {
+    return res.json(GetAdminOfferReportResponse.parse(await getOfferReport()));
+  } catch (err) {
+    req.log.error({ err }, "Failed to build offer report");
+    return res.status(500).json({ error: "Could not load the offer report." });
+  }
 });
 
 router.get("/admin/overview", requireStaff, async (req, res) => {

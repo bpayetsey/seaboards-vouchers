@@ -857,6 +857,49 @@ export const GetAdminVisitorsResponse = zod.object({
 
 
 /**
+ * @summary Report on the One-Bedroom Half Board sale offer (first 100 get SCR 500 credit)
+ */
+export const GetAdminOfferReportResponse = zod.object({
+  "limit": zod.number(),
+  "sold": zod.number(),
+  "remaining": zod.number(),
+  "credit_per_voucher": zod.number(),
+  "credit_committed": zod.number(),
+  "sale_price": zod.number(),
+  "regular_price": zod.number(),
+  "discount_given": zod.number(),
+  "nights_sold": zod.number(),
+  "revenue_minor": zod.number(),
+  "offer_starts": zod.string(),
+  "offer_ends": zod.string(),
+  "vouchers": zod.array(zod.object({
+  "order_number": zod.string(),
+  "code": zod.string(),
+  "buyer_name": zod.string(),
+  "buyer_email": zod.string(),
+  "buyer_phone": zod.string().nullable(),
+  "product_name": zod.string(),
+  "total_minor": zod.number(),
+  "status": zod.string(),
+  "bought_at": zod.string(),
+  "has_credit": zod.boolean(),
+  "place": zod.number().nullable().describe('Place in the first 100 (1-100) when the voucher carries the credit'),
+  "payment_method": zod.string()
+})),
+  "in_progress": zod.array(zod.object({
+  "order_number": zod.string(),
+  "buyer_name": zod.string(),
+  "buyer_email": zod.string(),
+  "product_name": zod.string(),
+  "total_minor": zod.number(),
+  "instalments": zod.number(),
+  "paid_instalments": zod.number(),
+  "started_at": zod.string()
+}))
+})
+
+
+/**
  * Revenue by currency, voucher counts by status, and outstanding/failed instalment totals.
  * @summary Admin overview statistics
  */
