@@ -39,6 +39,9 @@ export async function ensureChatOrderSchema(): Promise<void> {
   await db.execute(
     sql`ALTER TABLE store_order ADD COLUMN IF NOT EXISTS event_preorder_reminded_at timestamptz`,
   );
+  await db.execute(
+    sql`ALTER TABLE store_order ADD COLUMN IF NOT EXISTS staff_alerted_at timestamptz`,
+  );
 }
 
 export function publicBaseUrl(): string {

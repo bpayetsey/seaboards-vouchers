@@ -11,6 +11,7 @@ import { sendIssuedVoucherEmail } from "./voucherEmail";
 import { logger } from "./logger";
 import { normalizePhone } from "./phone";
 import { sendVoucherWhatsappConfirmation } from "./whatsappConfirmation";
+import { alertStaff, money } from "./staffAlerts";
 
 // Default per-night rates; kept as a fallback when the catalog can't be read.
 export const RATES: Record<string, number> = {
@@ -489,6 +490,29 @@ export async function handleSessionCompleted(
   }
 }
 
+/** Alert the team that a group order line has been paid. Never throws. */
+async function alertStaffOfGroupLine(lineId: string, code: string): Promise<void> {
+  try {
+    const [line] = await db.select().from(voucherLines).where(eq(voucherLines.id, lineId));
+    if (!line) return;
+    const [order] = await db.select().from(groupOrders).where(eq(groupOrders.id, line.groupOrderId));
+    const amount = money(Number(line.amountMinor), order?.currency ?? "SCR");
+    await alertStaff({
+      subject: `New group voucher purchase (${amount})`,
+      lines: [
+        `Amount: ${amount}`,
+        `Buyer: ${line.payerName}`,
+        `Email: ${line.payerEmail}`,
+        ...(line.payerPhone ? [`Phone: ${line.payerPhone}`] : []),
+        ...(order ? [`Group organiser: ${order.organiserName}`] : []),
+        `Voucher code: ${code}`,
+      ],
+    });
+  } catch {
+    // alerts are best-effort
+  }
+}
+
 /**
  * Atomically claim a paid line's email slot and send its voucher PDF exactly
  * once. The conditional UPDATE (…WHERE voucher_emailed_at IS NULL) means a
@@ -517,6 +541,7 @@ async function emailLineVoucherOnce(
     // Best-effort WhatsApp confirmation alongside the email. Fire-and-forget:
     // it never throws and must not delay or fail the voucher-issue path.
     void sendVoucherWhatsappConfirmation({ phone, recipientName: name, code });
+    void alertStaffOfGroupLine(lineId, code);
   } catch (err) {
     // Release the claim so a later attempt (webhook retry) can resend.
     await db
@@ -554,6 +579,10 @@ async function emailSplitVoucherOnce(
     // Best-effort WhatsApp confirmation alongside the email. Fire-and-forget:
     // it never throws and must not delay or fail the voucher-issue path.
     void sendVoucherWhatsappConfirmation({ phone, recipientName: name, code });
+    void alertStaff({
+      subject: "Group order complete: split voucher issued",
+      lines: [`Organiser: ${name ?? to}`, `Email: ${to}`, ...(phone ? [`Phone: ${phone}`] : []), `Voucher code: ${code}`],
+    });
   } catch (err) {
     // Release the claim so a later attempt (webhook retry) can resend.
     await db

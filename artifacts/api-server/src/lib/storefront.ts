@@ -46,6 +46,7 @@ import {
   sendInstalmentReceiptEmail,
 } from "./storeEmail";
 import { sendIssuedVoucherEmail } from "./voucherEmail";
+import { alertStaff, money } from "./staffAlerts";
 
 const CUR = SETTINGS.currency;
 const toMinor = (major: number): number => Math.round(Number(major) * 100);
@@ -589,6 +590,16 @@ export async function processPaidIntent(
           .where(eq(storeOrders.id, order.id));
         if (fresh) await ensureDayPassBooking(fresh);
       }
+
+      // Tell the team about the new purchase, once (claimed with a conditional
+      // UPDATE so a webhook retry or confirm fallback never alerts twice).
+      // Fire-and-forget: alerting can never delay or fail the payment.
+      const [alertClaim] = await db
+        .update(storeOrders)
+        .set({ staffAlertedAt: new Date() })
+        .where(and(eq(storeOrders.id, order.id), isNull(storeOrders.staffAlertedAt)))
+        .returning({ id: storeOrders.id });
+      if (alertClaim) void alertStaffOfOrder(order);
     }
   } else {
     await db
@@ -768,6 +779,30 @@ export async function processPaidIntent(
       order.buyerPhone,
     );
   }
+}
+
+/** Alert the team that a client has paid for a storefront / chat order. */
+async function alertStaffOfOrder(order: StoreOrder): Promise<void> {
+  const total = money(Number(order.totalMinor), order.currency);
+  const payment =
+    order.installments > 1
+      ? `Instalment 1 of ${order.installments} paid (plan started, voucher follows the last instalment)`
+      : "Paid in full";
+  const lines = [
+    `Product: ${order.productName}`,
+    `Amount: ${total}`,
+    `Payment: ${payment}`,
+    ...(order.dayPassVisitDate ? [`Visit date: ${order.dayPassVisitDate}`] : []),
+    ...(order.dayPassPax ? [`Guests: ${order.dayPassPax}`] : []),
+    `Buyer: ${order.buyerName}`,
+    `Email: ${order.buyerEmail}`,
+    ...(order.buyerPhone ? [`Phone: ${order.buyerPhone}`] : []),
+    `Order: ${order.orderNumber ?? order.id}`,
+  ];
+  await alertStaff({
+    subject: `New purchase: ${order.productName} (${total})`,
+    lines,
+  });
 }
 
 /**

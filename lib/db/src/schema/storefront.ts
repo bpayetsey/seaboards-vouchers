@@ -62,6 +62,9 @@ export const storeOrders = pgTable(
     // Ticketed events: the guests' pre-order (e.g. main course → count) and
     // when the one pre-order reminder went out. Added at startup.
     eventPreorder: jsonb("event_preorder").$type<Record<string, number>>(),
+    // Set when the team was alerted about this purchase (sent once, on the
+    // first payment). Added at startup.
+    staffAlertedAt: timestamp("staff_alerted_at", { withTimezone: true }),
     eventPreorderRemindedAt: timestamp("event_preorder_reminded_at", {
       withTimezone: true,
     }),
