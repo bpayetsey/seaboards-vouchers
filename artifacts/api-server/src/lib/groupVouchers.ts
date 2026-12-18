@@ -499,6 +499,7 @@ async function alertStaffOfGroupLine(lineId: string, code: string): Promise<void
     const amount = money(Number(line.amountMinor), order?.currency ?? "SCR");
     await alertStaff({
       subject: `New group voucher purchase (${amount})`,
+      headline: "New group purchase",
       lines: [
         `Amount: ${amount}`,
         `Buyer: ${line.payerName}`,
@@ -581,6 +582,7 @@ async function emailSplitVoucherOnce(
     void sendVoucherWhatsappConfirmation({ phone, recipientName: name, code });
     void alertStaff({
       subject: "Group order complete: split voucher issued",
+      headline: "Group order complete",
       lines: [`Organiser: ${name ?? to}`, `Email: ${to}`, ...(phone ? [`Phone: ${phone}`] : []), `Voucher code: ${code}`],
     });
   } catch (err) {

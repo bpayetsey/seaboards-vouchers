@@ -41,6 +41,8 @@ export const money = (minor: number, currency: string): string =>
 export interface StaffAlert {
   /** Email subject and WhatsApp headline. */
   subject: string;
+  /** Very short label for WhatsApp templates that have a heading slot, e.g. "New purchase". */
+  headline?: string;
   /** One fact per line, e.g. "Buyer: Jane Doe". */
   lines: string[];
 }
@@ -49,7 +51,7 @@ function emailRecipients(): string[] {
   return list(process.env.STAFF_ALERT_EMAILS || process.env.STAFF_EMAILS);
 }
 
-async function whatsappAlert(text: string): Promise<void> {
+async function whatsappAlert(alert: StaffAlert, text: string): Promise<void> {
   const numbers = list(process.env.STAFF_ALERT_WHATSAPP);
   if (numbers.length === 0 || !isWhatsappConfigured()) return;
 
@@ -71,13 +73,20 @@ async function whatsappAlert(text: string): Promise<void> {
       continue;
     }
     // Template variables cannot contain line breaks, so flatten the text.
-    const flat = text.replace(/\s*\n+\s*/g, " | ");
+    const flat = text.replace(/\s*\n+\s*/g, " | ").slice(0, 900);
+    const details = [alert.subject, ...alert.lines].join(" | ").slice(0, 900);
+    const variablesFor = (count: number): string[] => {
+      // Three slots (e.g. "Mail alert: {{1}} from {{2}} {{3}}"): label, source, details.
+      if (count >= 3) return [alert.headline ?? "New purchase", "the voucher system", details, ...Array(count - 3).fill("-")];
+      if (count === 2) return [alert.headline ?? "New purchase", details];
+      return Array.from({ length: count }, () => flat);
+    };
     const result = template
       ? await sendTemplateMessage({
           to: n.e164,
           templateName: template.name,
           languageCode: template.language,
-          variables: Array.from({ length: template.variableCount }, (_, i) => (i === 0 ? flat : "-")),
+          variables: variablesFor(template.variableCount),
         })
       : await sendTextMessage({ to: n.e164, body: text });
     if (!result.ok) {
@@ -102,7 +111,7 @@ export async function alertStaff(alert: StaffAlert): Promise<void> {
         logger.warn({ err, to }, "Staff alert email failed"),
       ),
     );
-    jobs.push(whatsappAlert(text).catch((err) => logger.warn({ err }, "Staff alert WhatsApp errored")));
+    jobs.push(whatsappAlert(alert, text).catch((err) => logger.warn({ err }, "Staff alert WhatsApp errored")));
     await Promise.all(jobs);
   } catch (err) {
     logger.warn({ err }, "Staff alert errored");

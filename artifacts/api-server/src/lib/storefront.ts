@@ -801,6 +801,7 @@ async function alertStaffOfOrder(order: StoreOrder): Promise<void> {
   ];
   await alertStaff({
     subject: `New purchase: ${order.productName} (${total})`,
+    headline: "New purchase",
     lines,
   });
 }
