@@ -158,11 +158,13 @@ export async function getPreorder(code: string): Promise<PreorderView | null> {
 export async function savePreorder(
   code: string,
   raw: unknown,
+  /** Staff can enter or change choices after the guest deadline. */
+  opts: { staff?: boolean } = {},
 ): Promise<PreorderView | { error: PreorderError }> {
   const found = await loadByCode(code);
   if (!found) return { error: "not_found" };
   const { order, preorder } = found;
-  if (Date.now() >= new Date(preorder.deadline).getTime()) {
+  if (!opts.staff && Date.now() >= new Date(preorder.deadline).getTime()) {
     return { error: "closed" };
   }
   if (!raw || typeof raw !== "object") return { error: "invalid" };

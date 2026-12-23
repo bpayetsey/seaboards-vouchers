@@ -42,6 +42,27 @@ router.put("/event-preorder/:code", async (req, res) => {
   }
 });
 
+/** Staff: enter a booking's choices for the guest, even after the deadline. */
+router.put("/admin/event-preorders/:code", requireStaff, async (req, res) => {
+  const code = String(req.params.code ?? "").toUpperCase();
+  if (!CODE_RE.test(code)) return res.status(404).json({ error: "Booking not found." });
+  try {
+    const result = await savePreorder(code, req.body?.choices, { staff: true });
+    if ("error" in result) {
+      return res.status(result.error === "not_found" ? 404 : 400).json({
+        error:
+          result.error === "not_found"
+            ? "Booking not found."
+            : "The dishes in each course must add up to the number of guests.",
+      });
+    }
+    return res.json(result);
+  } catch (err) {
+    req.log.error({ err }, "Failed to save pre-order for staff");
+    return res.status(500).json({ error: "Could not save the choices." });
+  }
+});
+
 /** Staff: per-booking choices and kitchen totals for every event. */
 router.get("/admin/event-preorders", requireStaff, async (req, res) => {
   try {

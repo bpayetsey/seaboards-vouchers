@@ -56,12 +56,105 @@ function csv(ev: EventPreorders): string {
   return [head.map((h) => `"${h}"`).join(","), ...lines].join("\n");
 }
 
+/** Inline form for staff to enter the dishes a guest gave by phone or in person. */
+function ChoiceEditor({ ev, b, onSaved }: { ev: EventPreorders; b: Row; onSaved: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [counts, setCounts] = useState<Record<string, number>[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const start = () => {
+    setCounts(
+      ev.courses.map((c, i) =>
+        Object.fromEntries(
+          Object.entries(b.choices[i] ?? {}).filter(([o]) => c.options.includes(o)),
+        ),
+      ),
+    );
+    setMessage(null);
+    setOpen(true);
+  };
+
+  const save = async () => {
+    setSaving(true);
+    setMessage(null);
+    const choices = Object.fromEntries(ev.courses.map((c, i) => [c.label, counts[i] ?? {}]));
+    try {
+      const r = await fetch(`/api/admin/event-preorders/${b.voucher_code}`, {
+        method: "PUT",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ choices }),
+      });
+      const body = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(body.error ?? "Could not save the choices.");
+      setOpen(false);
+      onSaved();
+    } catch (e) {
+      setMessage((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (!b.voucher_code) return null;
+  if (!open) {
+    return (
+      <button type="button" onClick={start} className="text-sm font-semibold text-primary underline">
+        {b.complete ? "Change dishes" : "Enter dishes"}
+      </button>
+    );
+  }
+  return (
+    <div className="space-y-3 border-t pt-3">
+      {ev.courses.map((c, i) => (
+        <div key={c.label} className="space-y-1.5">
+          <div className="text-xs font-bold uppercase tracking-[0.18em] text-accent">
+            {c.label} · {Object.values(counts[i] ?? {}).reduce((a, n) => a + n, 0)} of {b.guests}
+          </div>
+          {c.options.map((o) => (
+            <label key={o} className="flex items-center justify-between gap-4 text-sm">
+              <span>{o}</span>
+              <input
+                type="number"
+                min={0}
+                max={b.guests}
+                value={counts[i]?.[o] ?? 0}
+                onChange={(e) =>
+                  setCounts((prev) =>
+                    prev.map((p, j) => (j === i ? { ...p, [o]: Number(e.target.value) } : p)),
+                  )
+                }
+                className="w-16 rounded-md border px-2 py-1 text-right"
+              />
+            </label>
+          ))}
+        </div>
+      ))}
+      {message && <p className="text-sm text-destructive">{message}</p>}
+      <div className="flex gap-3">
+        <button
+          type="button"
+          onClick={save}
+          disabled={saving}
+          className="rounded-full bg-primary px-4 py-1.5 text-sm font-semibold text-primary-foreground disabled:opacity-60"
+        >
+          {saving ? "Saving…" : "Save dishes"}
+        </button>
+        <button type="button" onClick={() => setOpen(false)} className="text-sm underline">
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /** Staff view of festive event bookings and their main-course pre-orders. */
 export default function AdminFestive() {
   const [events, setEvents] = useState<EventPreorders[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const load = () => {
     fetch("/api/admin/event-preorders", { credentials: "include" })
       .then(async (r) => {
         const body = await r.json().catch(() => ({}));
@@ -70,7 +163,8 @@ export default function AdminFestive() {
       })
       .then(setEvents)
       .catch((e: Error) => setError(e.message));
-  }, []);
+  };
+  useEffect(load, []);
 
   const download = (ev: EventPreorders) => {
     const blob = new Blob([csv(ev)], { type: "text/csv" });
@@ -177,6 +271,7 @@ export default function AdminFestive() {
                       )}
                     </ul>
                   )}
+                  <ChoiceEditor ev={ev} b={b} onSaved={load} />
                 </CardContent>
               </Card>
             ))}
