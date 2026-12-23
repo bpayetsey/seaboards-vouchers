@@ -272,6 +272,19 @@ export default function AdminFestive() {
                     </ul>
                   )}
                   <ChoiceEditor ev={ev} b={b} onSaved={load} />
+                  {b.voucher_code && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigator.clipboard.writeText(
+                          `${window.location.origin}/preorder/${b.voucher_code}`,
+                        )
+                      }
+                      className="ml-4 text-sm underline"
+                    >
+                      Copy order link
+                    </button>
+                  )}
                 </CardContent>
               </Card>
             ))}

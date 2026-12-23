@@ -76,7 +76,7 @@ export function formatDeadline(iso: string): string {
  * course so options never collide.
  */
 function keyFor(courses: PreorderCourse[], course: PreorderCourse, opt: string): string {
-  return courses.length === 1 ? opt : `${course.label}: ${opt}`;
+  return courses.length === 1 || course.plainKeys ? opt : `${course.label}: ${opt}`;
 }
 
 /** A course's current options, plus any retired ones present in `counts`. */
@@ -179,8 +179,10 @@ export async function savePreorder(
   for (const k of Object.keys(byCourse)) {
     if (!courses.some((c) => c.label === k)) return { error: "invalid" };
   }
-  for (const course of courses) {
-    const picks = byCourse[course.label];
+  const before = courseChoices(order.eventPreorder, courses);
+  for (const [index, course] of courses.entries()) {
+    // Staff may record only what they know so far; guests choose every course.
+    const picks = byCourse[course.label] ?? (opts.staff ? {} : null);
     if (!picks || typeof picks !== "object") return { error: "invalid" };
     let total = 0;
     for (const [opt, v] of Object.entries(picks as Record<string, unknown>)) {
@@ -189,14 +191,17 @@ export async function savePreorder(
       // swapped out), but staff can still record one the kitchen is serving.
       const retired = course.retiredOptions?.includes(opt) ?? false;
       if (retired && n === 0) continue;
-      const offered = course.options.includes(opt) || (retired && opts.staff);
+      // A guest may keep a retired dish they had already ordered.
+      const offered =
+        course.options.includes(opt) ||
+        (retired && (opts.staff || n <= (before[index][opt] ?? 0)));
       if (!offered || !Number.isInteger(n) || n < 0) {
         return { error: "invalid" };
       }
       if (n > 0) stored[keyFor(courses, course, opt)] = n;
       total += n;
     }
-    if (total !== pax) return { error: "invalid" };
+    if (opts.staff ? total > pax : total !== pax) return { error: "invalid" };
   }
   await db
     .update(storeOrders)
@@ -308,7 +313,7 @@ export async function sendDuePreorderReminders(): Promise<number> {
   let sent = 0;
   const now = Date.now();
   for (const event of DAY_PASSES) {
-    if (!event.eventDate || !event.preorder) continue;
+    if (!event.eventDate || !event.preorder || event.preorder.reminders === false) continue;
     const deadline = new Date(event.preorder.deadline).getTime();
     if (now >= deadline || now < deadline - REMINDER_WINDOW_MS) continue;
 

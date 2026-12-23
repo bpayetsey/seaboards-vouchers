@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { requireStaff } from "../middlewares/requireStaff";
 import { getPreorder, savePreorder, listEventPreorders } from "../lib/eventPreorder";
+import { alertStaff } from "../lib/staffAlerts";
 
 const router: IRouter = Router();
 
@@ -35,6 +36,17 @@ router.put("/event-preorder/:code", async (req, res) => {
       }[result.error];
       return res.status(status).json({ error: message });
     }
+    // Send the team the full order. Best-effort, never delays the guest.
+    void alertStaff({
+      subject: `Dinner order: ${result.buyer_name.trim()} (${result.guests} guests), ${result.event_name}`,
+      headline: "Dinner order",
+      lines: result.courses.map(
+        (c) =>
+          `${c.label}: ${Object.entries(c.choices)
+            .map(([dish, n]) => `${n} x ${dish}`)
+            .join("; ")}`,
+      ),
+    });
     return res.json(result);
   } catch (err) {
     req.log.error({ err }, "Failed to save pre-order");
@@ -53,7 +65,7 @@ router.put("/admin/event-preorders/:code", requireStaff, async (req, res) => {
         error:
           result.error === "not_found"
             ? "Booking not found."
-            : "The dishes in each course must add up to the number of guests.",
+            : "A course cannot have more dishes than there are guests.",
       });
     }
     return res.json(result);

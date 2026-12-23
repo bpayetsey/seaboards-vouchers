@@ -195,6 +195,8 @@ export interface PreorderCourse {
   options: string[];
   /** Dishes no longer offered, still shown on bookings that already chose them. */
   retiredOptions?: string[];
+  /** Store choices under the bare dish name (the course was once the only one). */
+  plainKeys?: boolean;
 }
 
 /**
@@ -209,6 +211,8 @@ export interface EventPreorder {
   /** Single-course events: see PreorderCourse.retiredOptions. */
   retiredOptions?: string[];
   courses?: PreorderCourse[];
+  /** Set false to stop the automatic "please choose" reminder emails. */
+  reminders?: boolean;
 }
 
 /** The courses guests choose ahead, in menu order. */
@@ -217,6 +221,42 @@ export function preorderCourses(p: EventPreorder): PreorderCourse[] {
     ? p.courses
     : [{ label: p.label, options: p.options, retiredOptions: p.retiredOptions }];
 }
+
+const XMAS_COURSES: PreorderCourse[] = [
+  {
+    label: "Starter",
+    options: [
+      "Sesame-Seared Tuna on Avocado Salsa, Topped with Tobiko",
+      "Teriyaki Beef Maki Roll",
+      "Classic Beef Tartare",
+      "Garden Leaves with Fresh Orange, Pomegranate and Red Onion in Citrus Dressing",
+    ],
+  },
+  {
+    label: "Soup",
+    options: ["Velouté of Flame-Grilled Pumpkin", "Rustic Minestrone", "Island Fish Bisque"],
+  },
+  {
+    label: "Main course",
+    plainKeys: true,
+    options: [
+      "Garden Vegetable Wellington",
+      "French Lamb Rack with Lemon and Herbs on Creamy Pomme Purée",
+      "Confit of Duck with Orange Sauce and Sautéed Vegetables",
+      "Pan-Seared Red Snapper and Prawn on Wilted Spinach and Pomme Purée, with Grilled Vegetables",
+    ],
+    // Replaced by the lamb on 23 December; bookings that chose it keep it.
+    retiredOptions: ["Slow-Braised Short Rib with Shiitake on Creamy Pomme Purée"],
+  },
+  {
+    label: "Dessert",
+    options: [
+      "Vanilla Crème Brûlée",
+      "Traditional Christmas Pudding",
+      "Coconut Panna Cotta with Passion Fruit Coulis",
+    ],
+  },
+];
 
 const NYE_COURSES: PreorderCourse[] = [
   {
@@ -338,24 +378,18 @@ export const DAY_PASSES: DayPassOption[] = [
     eurRate: 82,
     startTime: "18:30",
     preorder: {
-      label: "Main course",
-      // 72 hours before the 18:30 start.
-      deadline: "2026-12-21T18:30:00+04:00",
-      options: [
-        "Garden Vegetable Wellington",
-        "French Lamb Rack with Lemon and Herbs on Creamy Pomme Purée",
-        "Confit of Duck with Orange Sauce and Sautéed Vegetables",
-        "Pan-Seared Red Snapper and Prawn on Wilted Spinach and Pomme Purée, with Grilled Vegetables",
-      ],
-      // Replaced by the lamb on 23 December; bookings that chose it keep it.
-      retiredOptions: ["Slow-Braised Short Rib with Shiitake on Creamy Pomme Purée"],
+      label: "Starter, soup, main course and dessert",
+      deadline: "2026-12-24T12:00:00+04:00",
+      options: XMAS_COURSES.flatMap((c) => c.options),
+      courses: XMAS_COURSES,
+      reminders: false,
     },
     desc: "Our festive Christmas Eve set menu at The Seaboards, catered by Ezzy Foods. Seats are limited and prepaid in full to secure your booking.",
     feat: [
       "Welcome drink: Christmas Punch with rum, cinnamon and orange",
       "Four amuse-bouche",
       "Starter, soup, main course and dessert from the festive menu",
-      "Main course pre-ordered per guest by 21 December, 18:30",
+      "Starter, soup, main course and dessert pre-ordered per guest by 24 December, 12:00",
       "A bottle of house wine per table: red, white or rosé",
       "SCR 1,250 or €82 per guest, all ages",
     ],
