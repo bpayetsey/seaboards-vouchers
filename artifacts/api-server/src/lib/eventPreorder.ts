@@ -87,7 +87,11 @@ function shownOptions(course: PreorderCourse, counts: Record<string, number>): s
 
 /** Stored { key: count } → per-course { option: count } (unknown keys dropped). */
 function courseChoices(raw: unknown, courses: PreorderCourse[]): Record<string, number>[] {
-  const src = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const stored = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  // The Christmas Eve salad lost its pomegranate after some guests had ordered it.
+  const src = Object.fromEntries(
+    Object.entries(stored).map(([k, v]) => [k.replace(", Pomegranate and", " and"), v]),
+  );
   return courses.map((course) => {
     const out: Record<string, number> = {};
     for (const opt of [...course.options, ...(course.retiredOptions ?? [])]) {

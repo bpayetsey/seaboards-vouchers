@@ -229,7 +229,7 @@ const XMAS_COURSES: PreorderCourse[] = [
       "Sesame-Seared Tuna on Avocado Salsa, Topped with Tobiko",
       "Teriyaki Beef Maki Roll",
       "Classic Beef Tartare",
-      "Garden Leaves with Fresh Orange, Pomegranate and Red Onion in Citrus Dressing",
+      "Garden Leaves with Fresh Orange and Red Onion in Citrus Dressing",
     ],
   },
   {
