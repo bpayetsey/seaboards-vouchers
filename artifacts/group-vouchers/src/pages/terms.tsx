@@ -3,6 +3,8 @@ import { Layout } from "@/components/layout";
 import {
   RESORT,
   VOUCHER_TERMS_FULL,
+  RESIDENT_STAY_TITLE,
+  RESIDENT_STAY_TAGLINE,
   TERMS_ACCEPTANCE,
 } from "@workspace/voucher-content";
 
@@ -18,10 +20,10 @@ export default function Terms() {
             {RESORT.location}
           </div>
           <h1 className="font-serif font-semibold text-primary text-3xl md:text-[46px] leading-[1.08] mt-6 mb-1">
-            {RESORT.offerTitle}
+            {RESIDENT_STAY_TITLE}
           </h1>
           <p className="font-serif italic text-muted-foreground text-[17px] m-0">
-            Celebrating 50 Years of Seychelles Independence &middot; 1976&ndash;2026
+            {RESIDENT_STAY_TAGLINE}
           </p>
         </header>
         <div className="text-center mt-5 mb-1 font-sans text-[13px] font-bold uppercase tracking-[0.28em] text-primary">

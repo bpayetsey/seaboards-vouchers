@@ -234,103 +234,30 @@ export const EVENT_TERMS: TermsSection[] = [
 ];
 
 export const VOUCHER_TERMS_FULL: TermsSection[] = [
+  // The Half Board terms currently printed on new stay vouchers.
+  ...RESIDENT_STAY_TERMS_2027,
   {
-    title: "1. The Offer",
+    title: "6. Bed & Breakfast Vouchers",
     clauses: [
-      "To mark 50 years of Seychelles Independence, The Seaboards Apartments is releasing a limited allocation of Golden Jubilee Stay Vouchers at specially reduced rates, payable in full or over three (3) monthly instalments.",
-      "Each voucher is sold per room, per night, on a Half-Board basis and is fully stackable \u2014 guests may purchase as many nights as they wish, subject to availability and the blackout dates set out in Section 6. The minimum purchase is one (1) night.",
-      "Standard Half-Board rates are SCR 3,285 (One-Bedroom, up to 2 adults) and SCR 5,520 (Two-Bedroom, up to 4 persons) per room, per night. The Golden Jubilee Half-Board rates are SCR 2,300 (One-Bedroom) and SCR 3,750 (Two-Bedroom) per room, per night \u2014 a saving of approximately 30\u201332%. All rates are quoted per room, per night, in Seychelles Rupees (SCR).",
+      "Bed & Breakfast Stay Vouchers include daily breakfast only; dinner is not included. The booking, validity, blackout and payment terms above apply to them in the same way.",
     ],
   },
   {
-    title: "2. What Is Included",
+    title: "7. Earlier Purchases",
     clauses: [
-      "Half Board for the named adult occupants \u2014 daily breakfast and a two-course dinner at the in-house restaurant.",
-      "Children stay free of charge on a shared-room basis with an extra bed provided, where room capacity allows.",
-      "A breakfast supplement of SCR 295 per child, per day applies for each child taking breakfast.",
-      "Children's dinner is available \u00e0 la carte at separate cost and is not included in the Half Board package.",
-      "Beverages are not included unless expressly stated in writing.",
+      "A voucher keeps the terms it was sold under, as printed on it. The 15 July \u2013 31 August 2027 blackout does not apply to vouchers ordered before 23 December 2026, and Golden Jubilee Stay Vouchers remain subject to the Golden Jubilee terms printed on them.",
     ],
   },
   {
-    title: "3. The Golden Fifty Perk",
+    title: "8. Day Passes",
     clauses: [
-      "The first fifty (50) Jubilee Vouchers sold will receive one (1) complimentary cocktail or mocktail per adult (up to two adults), served with dinner.",
-      "The Perk is allocated strictly in order of completed booking and is limited to the first fifty (50) vouchers sold. It applies on one (1) evening of the stay, has no cash value, and is non-transferable.",
-    ],
-  },
-  {
-    title: "4. Payment & Voucher Issue",
-    clauses: [
-      "Guests may pay for their voucher(s) either in full at the time of booking, or over three (3) equal monthly instalments.",
-      "Where payment is made in full, the voucher is issued immediately upon receipt of cleared payment.",
-      "Under the instalment plan, Instalment 1 is payable at the time of booking and secures the Jubilee price; Instalments 2 and 3 fall due 30 and 60 days after the booking date respectively.",
-      "Where payment is made by instalments, the voucher is issued only once the third (final) instalment has cleared in full. No voucher is valid, and no stay may be redeemed, until full payment is received.",
-      "Illustrative single-night instalment schedule: One-Bedroom (SCR 2,300) \u2014 SCR 767, SCR 767, SCR 766; Two-Bedroom (SCR 3,750) \u2014 SCR 1,250, SCR 1,250, SCR 1,250. For multi-night vouchers, instalments are calculated as the total basket value divided by three.",
-    ],
-  },
-  {
-    title: "5. Missed or Incomplete Payments",
-    clauses: [
-      "If any instalment is not received by its due date, The Seaboards will attempt to recover the payment by issuing up to three (3) payment reminders over a grace period of fourteen (14) days from the missed due date.",
-      "If the outstanding instalment is settled within the grace period, the payment plan continues unaffected and the schedule resumes as normal.",
-      "If the plan is not brought up to date by the end of the grace period, the booking is cancelled, no room voucher is issued, and all amounts already paid are converted into non-refundable Ezzy Group Credit.",
-      "Ezzy Group Credit may be redeemed against either of two sister services: Ezzy Foods (dining at the Ezzy Foods restaurant), or Ezzy Courier \u201cShop & Ship\u201d (shipping of goods from the United Arab Emirates to Seychelles, ezzycourrier.com).",
-      "The credit is equal in value to the total instalments paid, is valid for twelve (12) months from the date of conversion, is non-refundable and non-transferable, and may not be exchanged for cash.",
-      "No room amount paid under this offer is refundable in cash under any circumstances. The Jubilee rate is a non-refundable promotional rate.",
-    ],
-  },
-  {
-    title: "6. Validity & Blackout Dates",
-    clauses: [
-      "Vouchers are sold from 27 June 2026 until 30 June 2026, or until the limited Jubilee allocation is exhausted, whichever occurs first.",
-      "Issued vouchers are redeemable for stays up to and including 30 June 2027, subject to availability.",
-      "Vouchers may not be redeemed for stays falling, in whole or in part, within the blackout periods 15 July 2026 \u2013 31 August 2026 (inclusive) and 20 December 2026 \u2013 15 January 2027 (inclusive). Stays that overlap a blackout period, even partially, are not permitted under this offer.",
-    ],
-  },
-  {
-    title: "7. Availability & Booking",
-    clauses: [
-      "All stays are subject to availability at the time the voucher is redeemed. Purchasing a voucher does not, in itself, guarantee a specific date; guests are encouraged to confirm their stay dates as early as possible.",
-      "Vouchers are subject to a minimum of one (1) night and are valid for the apartment type purchased only. A One-Bedroom voucher may not be applied to a Two-Bedroom apartment, or vice versa.",
-    ],
-  },
-  {
-    title: "8. Date Changes & Transfers",
-    clauses: [
-      "Once a voucher is issued, the guest may request a change of redemption dates subject to availability and the blackout dates. The Seaboards will use reasonable efforts to accommodate requested dates but does not guarantee any specific date.",
-      "Vouchers are issued to the named purchaser and may not be re-sold. They may be gifted to a third party only with the prior written agreement of The Seaboards.",
-    ],
-  },
-  {
-    title: "9. General",
-    clauses: [
-      "This offer cannot be combined with any other promotion, discount, or corporate rate.",
-      "The Seaboards reserves the right to amend or withdraw this offer at any time. Vouchers already issued will be honoured in accordance with these terms.",
-      "These Terms & Conditions are governed by the laws of the Republic of Seychelles.",
-      "All bookings are handled through The Seaboards' licensed booking entity. For any query relating to this offer, please contact reservations at " +
-        RESORT.reservationsPhone +
-        " (WhatsApp available).",
-    ],
-  },
-  {
-    title: "10. Day Passes",
-    clauses: [
-      "Day Passes are fixed-price, same-day experiences at The Seaboards, sold as vouchers. They are a separate product from the Golden Jubilee Stay Voucher offer described above; the Golden Fifty perk and the per-room, per-night Half-Board terms do not apply to Day Passes.",
-      "Three Day Passes are offered: Day Pass with Room \u2014 SCR 1,950 for a private One-Bedroom apartment for the day (09:00\u201314:30), for two (2) adults, including \u00e0 la carte breakfast, lunch and pool and day-bed access; Day Pass \u2014 Breakfast & Lunch \u2014 SCR 795 per person (09:00\u201316:00), including \u00e0 la carte breakfast, lunch and pool and day-bed access; and Day Pass \u2014 Pool & Lunch \u2014 SCR 550 per person (09:00–16:00), including lunch and pool and day-bed access.",
-      "Lunch includes one (1) main course per person. Beverages are not included unless expressly stated in writing. No outside alcohol may be brought onto the premises; this applies to all Day Passes except the Day Pass with Room.",
-      "A single Breakfast & Lunch or Pool & Lunch Day Pass covers a maximum of ten (10) guests. The Day Pass with Room covers two (2) adults and may add up to two (2) children. Children aged 2\u201310 years are charged SCR 295 each on the Day Pass with Room and Pool & Lunch passes, and SCR 495 each on the Breakfast & Lunch pass, which includes a kids-menu meal; guests aged 11 years and over are charged at the applicable adult rate.",
-      "The Day Pass with Room may be extended until 18:00 for an additional SCR 585 per room, subject to availability.",
-      "Day Passes are sold throughout the year with no blackout dates. All visits are subject to availability and advance booking, and Day Passes do not operate on Tuesdays.",
-      "Per-person Day Passes (Breakfast & Lunch and Pool & Lunch) may be booked for a specific visit date at the time of purchase, subject to live availability, or purchased undated as a gift and assigned a visit date later from the purchaser's account. The resort admits a maximum of ten (10) day-pass guests per calendar day; once a day is full, no further day-pass visits can be booked for that date.",
-      "A confirmed Day Pass visit date may be changed up to two (2) times free of charge, provided each change is made at least forty-eight (48) hours before the booked visit. Date changes requested within forty-eight (48) hours of the visit, or beyond the two (2) free changes, cannot be made online and require contacting reservations.",
-      "Day Passes are non-refundable in cash. Where a guest cancels a booked visit, the value paid in is converted to account credit rather than refunded. A cancellation made more than twenty-four (24) hours before the visit, and within the two (2) free reschedules, converts at one hundred percent (100%) of the value paid. A cancellation made within twenty-four (24) hours of the visit, or after the two (2) free reschedules have been used, is subject to a twenty-five percent (25%) cancellation charge, with the remaining seventy-five percent (75%) converted to account credit. On cancellation the underlying booking is cancelled and any issued voucher is voided. Account credit is valid for twelve (12) months from the date of conversion and may be applied towards future purchases at checkout.",
-      "Day Pass vouchers are valid for twelve (12) months from the date of issue.",
-      "Day Passes may be paid for in full, in which case the voucher is issued immediately once payment has cleared, or over three (3) equal monthly instalments, in which case the voucher is issued only once the final instalment has cleared.",
-      "If an instalment is not received by its due date, up to three (3) reminders are sent over a fourteen (14) day grace period. If the balance remains unsettled, the booking is cancelled and all amounts already paid are converted into non-refundable Ezzy Group Credit, valid for twelve (12) months. No amount paid for a Day Pass is refundable in cash.",
-      "Reservations are made on " +
-        RESORT.reservationsPhone +
-        " (WhatsApp available). Day Passes are otherwise governed by these Terms & Conditions and the laws of the Republic of Seychelles.",
+      "Day Passes are same-day experiences sold as vouchers, separate from Stay Vouchers. The stay blackout dates above do not apply to them. Prices, hours, inclusions and child rates are those shown at the time of purchase.",
+      "A single Breakfast & Lunch or Pool & Lunch pass covers a maximum of ten (10) guests. The Day Pass with Room covers two (2) adults and may add up to two (2) children. Lunch includes one main course per person, and beverages are not included unless stated in writing. No outside alcohol may be brought onto the premises, except by guests of the Day Pass with Room.",
+      "Day Passes do not operate on Tuesdays. All visits are subject to availability and advance booking, with a maximum of ten (10) day-pass guests per day. Vouchers are valid for twelve (12) months from the date of issue.",
+      "A confirmed visit date may be changed up to two (2) times free of charge, at least forty-eight (48) hours before the visit. Later or further changes require contacting reservations.",
+      "Day Passes are non-refundable in cash. A cancellation made more than 24 hours before the visit and within the two free changes converts 100% of the value paid to account credit; a later cancellation converts 75%. Account credit is valid for twelve (12) months.",
+      "Day Passes may be paid in full or over three (3) monthly instalments, with the voucher issued once fully paid. An unpaid instalment is handled as set out in Section 4.",
+      "Reservations: " + RESORT.reservationsPhone + " (WhatsApp available). These terms are governed by the laws of the Republic of Seychelles.",
     ],
   },
 ];
