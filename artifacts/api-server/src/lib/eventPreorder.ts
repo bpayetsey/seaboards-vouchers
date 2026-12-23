@@ -8,7 +8,7 @@
  * reminder email goes to bookings still missing choices in the 72 hours before
  * the deadline, and staff see per-booking choices and kitchen totals in admin.
  */
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import { db, storeOrders, storeVouchers, dayPassBookings } from "@workspace/db";
 import { RESORT } from "@workspace/voucher-content";
 import { DAY_PASSES, getDayPass, preorderCourses, type PreorderCourse } from "./storeCatalog";
@@ -20,6 +20,8 @@ export interface PreorderCourseView {
   options: string[];
   choices: Record<string, number>;
   complete: boolean;
+  /** Limited dishes: the most this booking can have of each. */
+  limits?: Record<string, number>;
 }
 
 export interface PreorderView {
@@ -39,7 +41,7 @@ export interface PreorderView {
   noted: string[];
 }
 
-export type PreorderError = "not_found" | "closed" | "invalid";
+export type PreorderError = "not_found" | "closed" | "invalid" | "sold_out";
 
 function publicBaseUrl(): string | null {
   const explicit = process.env.STORE_BASE_URL?.replace(/\/+$/, "");
@@ -112,6 +114,41 @@ function missingGuests(pax: number, perCourse: Record<string, number>[]): number
   return Math.max(0, ...perCourse.map((c) => pax - sum(c)));
 }
 
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * For each limited dish, the most one booking can order: the stock less what
+ * every other live booking for the event already has.
+ */
+async function dishLimits(
+  run: typeof db | Tx,
+  productId: string,
+  orderId: string,
+  courses: PreorderCourse[],
+): Promise<Record<string, number>[]> {
+  if (!courses.some((c) => c.stock)) return courses.map(() => ({}));
+  const others = await run
+    .select({ preorder: storeOrders.eventPreorder })
+    .from(dayPassBookings)
+    .innerJoin(storeOrders, eq(storeOrders.id, dayPassBookings.orderId))
+    .where(
+      and(
+        eq(dayPassBookings.productId, productId),
+        eq(dayPassBookings.status, "booked"),
+        ne(storeOrders.id, orderId),
+      ),
+    );
+  const taken = others.map((o) => courseChoices(o.preorder, courses));
+  return courses.map((course, i) =>
+    Object.fromEntries(
+      Object.entries(course.stock ?? {}).map(([dish, total]) => [
+        dish,
+        Math.max(0, total - taken.reduce((n, t) => n + (t[i][dish] ?? 0), 0)),
+      ]),
+    ),
+  );
+}
+
 async function loadByCode(code: string) {
   const [voucher] = await db
     .select()
@@ -135,7 +172,9 @@ export async function getPreorder(code: string): Promise<PreorderView | null> {
   const guests = order.dayPassPax ?? 0;
   const courses = preorderCourses(preorder);
   const chosen = courseChoices(order.eventPreorder, courses);
+  const limits = await dishLimits(db, event.id, order.id, courses);
   const views = courses.map((c, i) => ({
+    ...(c.stock ? { limits: limits[i] } : {}),
     label: c.label,
     options: shownOptions(c, chosen[i]),
     choices: chosen[i],
@@ -242,10 +281,26 @@ export async function savePreorder(
     }
     if (opts.staff ? total > pax : total !== pax) return { error: "invalid" };
   }
-  await db
-    .update(storeOrders)
-    .set({ eventPreorder: stored, updatedAt: new Date() })
-    .where(eq(storeOrders.id, order.id));
+  // Check limited dishes and save under one lock, so two bookings saving at the
+  // same moment cannot both take the last portion.
+  const soldOut = await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${found.event.id}))`);
+    const limits = await dishLimits(tx, found.event.id, order.id, courses);
+    const wanted = courseChoices(stored, courses);
+    const over = courses.some((_c, i) =>
+      Object.entries(limits[i]).some(
+        // Keeping what a booking already has is always allowed.
+        ([dish, max]) => (wanted[i][dish] ?? 0) > Math.max(max, before[i][dish] ?? 0),
+      ),
+    );
+    if (over) return true;
+    await tx
+      .update(storeOrders)
+      .set({ eventPreorder: stored, updatedAt: new Date() })
+      .where(eq(storeOrders.id, order.id));
+    return false;
+  });
+  if (soldOut) return { error: "sold_out" };
   return (await getPreorder(code))!;
 }
 

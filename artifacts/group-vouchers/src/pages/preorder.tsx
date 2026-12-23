@@ -20,6 +20,7 @@ interface PreorderView {
     options: string[];
     choices: Record<string, number>;
     complete: boolean;
+    limits?: Record<string, number>;
   }[];
   complete: boolean;
   noted?: string[];
@@ -207,6 +208,7 @@ export default function Preorder() {
                     <div className="space-y-3">
                       {course.options.map((opt) => {
                         const n = picked[opt] ?? 0;
+                        const limit = course.limits?.[opt];
                         return (
                           <div
                             key={opt}
@@ -214,6 +216,11 @@ export default function Preorder() {
                           >
                             <div className="font-serif text-[17px] text-primary leading-snug">
                               {opt}
+                              {limit !== undefined && view.open && (
+                                <span className="block font-sans text-xs font-bold text-destructive mt-1">
+                                  {limit === 0 ? "Sold out" : `Only ${limit} left`}
+                                </span>
+                              )}
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
                               <Button
@@ -239,7 +246,11 @@ export default function Preorder() {
                                 size="icon"
                                 className="h-9 w-9 rounded-full"
                                 aria-label={`One more: ${opt}`}
-                                disabled={!view.open || chosen >= view.guests}
+                                disabled={
+                                  !view.open ||
+                                  chosen >= view.guests ||
+                                  (limit !== undefined && n >= limit)
+                                }
                                 onClick={() => change(course.label, opt, 1)}
                               >
                                 <Plus className="w-4 h-4" />

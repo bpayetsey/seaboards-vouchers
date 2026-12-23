@@ -33,6 +33,7 @@ router.put("/event-preorder/:code", async (req, res) => {
         not_found: "Booking not found.",
         closed: "Pre-orders for this event have closed. Please contact us to make a change.",
         invalid: "Choose one option for every guest.",
+        sold_out: "Sorry, there is not enough of one of those dishes left. Please choose another.",
       }[result.error];
       return res.status(status).json({ error: message });
     }
@@ -65,7 +66,9 @@ router.put("/admin/event-preorders/:code", requireStaff, async (req, res) => {
         error:
           result.error === "not_found"
             ? "Booking not found."
-            : "A course cannot have more dishes than there are guests.",
+            : result.error === "sold_out"
+              ? "Not enough portions left of one of those dishes."
+              : "A course cannot have more dishes than there are guests.",
       });
     }
     return res.json(result);

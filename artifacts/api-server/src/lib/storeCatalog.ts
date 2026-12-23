@@ -197,6 +197,8 @@ export interface PreorderCourse {
   retiredOptions?: string[];
   /** Store choices under the bare dish name (the course was once the only one). */
   plainKeys?: boolean;
+  /** Portions the kitchen has, for dishes that can run out: { dish: total }. */
+  stock?: Record<string, number>;
 }
 
 /**
@@ -239,6 +241,7 @@ const XMAS_COURSES: PreorderCourse[] = [
   {
     label: "Main course",
     plainKeys: true,
+    stock: { "Confit of Duck with Orange Sauce and Sautéed Vegetables": 8 },
     options: [
       "Garden Vegetable Wellington",
       "French Lamb Rack with Lemon and Herbs on Creamy Pomme Purée",
