@@ -185,9 +185,12 @@ export async function savePreorder(
     let total = 0;
     for (const [opt, v] of Object.entries(picks as Record<string, unknown>)) {
       const n = Number(v);
-      // A zero for a dish taken off the menu is how it gets swapped out.
-      if (n === 0 && course.retiredOptions?.includes(opt)) continue;
-      if (!course.options.includes(opt) || !Number.isInteger(n) || n < 0) {
+      // Dishes taken off the menu are closed to guests (a zero is how one gets
+      // swapped out), but staff can still record one the kitchen is serving.
+      const retired = course.retiredOptions?.includes(opt) ?? false;
+      if (retired && n === 0) continue;
+      const offered = course.options.includes(opt) || (retired && opts.staff);
+      if (!offered || !Number.isInteger(n) || n < 0) {
         return { error: "invalid" };
       }
       if (n > 0) stored[keyFor(courses, course, opt)] = n;
