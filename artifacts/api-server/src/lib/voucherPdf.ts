@@ -17,6 +17,8 @@ import {
   RESORT,
   VOUCHER_TERMS,
   RESIDENT_STAY_TERMS,
+  RESIDENT_STAY_TERMS_2027,
+  BLACKOUT_2027_SINCE,
   RESIDENT_STAY_TITLE,
   RESIDENT_STAY_TAGLINE,
   DAY_PASS_TERMS,
@@ -48,6 +50,8 @@ export interface ResolvedVoucher {
   title?: string;
   /** Stay vouchers issued from the residents' offer start use its terms. */
   residentTerms?: boolean;
+  /** Sold with the July–August 2027 blackout. */
+  blackout2027?: boolean;
   /** Extra line under the value, e.g. the SCR 500 food & beverage credit. */
   perk?: string;
   /** Lower-cased emails allowed to download this voucher from the dashboard. */
@@ -75,6 +79,7 @@ export async function resolveVoucherByCode(
     let kind: ResolvedVoucher["kind"] = "stay";
     let title: string | undefined;
     let productId: string | null = null;
+    let orderedAt = storeVoucher.createdAt;
     if (storeVoucher.orderId) {
       const [order] = await db
         .select()
@@ -83,6 +88,7 @@ export async function resolveVoucherByCode(
       if (order) {
         authorizedEmails.push(lower(order.buyerEmail));
         productId = order.productId;
+        orderedAt = order.createdAt;
         if (order.type === "day_pass") {
           kind = isEventPass(order.productId) ? "event" : "day_pass";
           if (kind === "event") title = order.productName;
@@ -109,7 +115,7 @@ export async function resolveVoucherByCode(
       kind,
       ...(kind === "event" ? { tagline: EVENT_TAGLINE, title } : {}),
       ...(resident
-        ? { tagline: RESIDENT_STAY_TAGLINE, title: RESIDENT_STAY_TITLE, residentTerms: true }
+        ? { tagline: RESIDENT_STAY_TAGLINE, title: RESIDENT_STAY_TITLE, residentTerms: true, blackout2027: orderedAt >= BLACKOUT_2027_SINCE }
         : {}),
       ...(perk ? { perk } : {}),
       authorizedEmails,
@@ -329,7 +335,9 @@ export async function buildVoucherPdf(
       : voucher.kind === "day_pass"
         ? DAY_PASS_TERMS
         : voucher.residentTerms
-          ? RESIDENT_STAY_TERMS
+          ? voucher.blackout2027
+            ? RESIDENT_STAY_TERMS_2027
+            : RESIDENT_STAY_TERMS
           : VOUCHER_TERMS;
   for (const section of terms) {
     page.drawText(section.title, {

@@ -82,6 +82,19 @@ export const VOUCHER_TERMS: TermsSection[] = [
 export const RESIDENT_STAY_TITLE = "Half Board Stay Voucher";
 export const RESIDENT_STAY_TAGLINE = "Resident Rate \u00b7 Anse La Mouche, Mah\u00e9";
 
+const RESIDENT_BLACKOUT_BEFORE_CHANGE =
+  "Blackout dates: vouchers cannot be used for stays between 20 December and 15 January.";
+
+/** Short blackout line shown on the storefront before a guest buys. */
+export const STAY_BLACKOUT_SUMMARY =
+  "Blackout: 20 Dec \u2013 15 Jan, and 15 Jul \u2013 31 Aug 2027";
+
+/**
+ * Orders placed from this moment are sold with the added July–August 2027
+ * blackout. Earlier buyers keep the terms they paid under.
+ */
+export const BLACKOUT_2027_SINCE = new Date("2026-12-23T09:28:00Z");
+
 /**
  * Condensed terms printed on Half Board stay vouchers issued from 9 December
  * 2026 (the residents' offer). Vouchers issued before then keep
@@ -121,11 +134,21 @@ export const RESIDENT_STAY_TERMS: TermsSection[] = [
       "Vouchers are valid for twelve (12) months from purchase, until the date shown on the voucher. Stays must be booked at least two (2) weeks before arrival on " +
         RESORT.reservationsPhone +
         " (WhatsApp available) and are subject to availability.",
-      "Blackout dates: vouchers cannot be used for stays between 20 December and 15 January.",
+      RESIDENT_BLACKOUT_BEFORE_CHANGE,
       "Vouchers may not be re-sold and cannot be combined with any other promotion. This offer is governed by the laws of the Republic of Seychelles.",
     ],
   },
 ];
+
+/** {@link RESIDENT_STAY_TERMS} for orders placed from {@link BLACKOUT_2027_SINCE}. */
+export const RESIDENT_STAY_TERMS_2027: TermsSection[] = RESIDENT_STAY_TERMS.map((section) => ({
+  ...section,
+  clauses: section.clauses.map((clause) =>
+    clause === RESIDENT_BLACKOUT_BEFORE_CHANGE
+      ? "Blackout dates: vouchers cannot be used for stays between 20 December and 15 January, or between 15 July and 31 August 2027 (all dates inclusive). A stay may not fall, even partially, within a blackout period."
+      : clause,
+  ),
+}));
 
 /**
  * Condensed Day Pass Terms & Conditions. Day Passes are a separate product from

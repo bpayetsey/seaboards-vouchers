@@ -10,6 +10,7 @@
  * the storefront, order validation and group split pricing stay consistent.
  */
 
+import { STAY_BLACKOUT_SUMMARY } from "@workspace/voucher-content";
 import { LAUNCH_PRICE, launchPriceActive } from "./launchPrice";
 import { db, storeCatalogPrices } from "@workspace/db";
 
@@ -63,6 +64,7 @@ export const CATALOG: CatalogItem[] = [
       "Ideal for couples or a family with small children",
       "Half Board included",
       "Valid for 1 year",
+      STAY_BLACKOUT_SUMMARY,
     ],
   },
   {
@@ -82,6 +84,7 @@ export const CATALOG: CatalogItem[] = [
       "Ideal for families or groups of 4–6 adults",
       "Half Board included",
       "Valid for 1 year",
+      STAY_BLACKOUT_SUMMARY,
     ],
   },
   {
@@ -100,6 +103,7 @@ export const CATALOG: CatalogItem[] = [
       "Ideal for couples or a family with small children",
       "Bed & Breakfast included",
       "Valid for 1 year",
+      STAY_BLACKOUT_SUMMARY,
     ],
   },
   {
@@ -119,6 +123,7 @@ export const CATALOG: CatalogItem[] = [
       "Ideal for families or groups of 4–6 adults",
       "Bed & Breakfast included",
       "Valid for 1 year",
+      STAY_BLACKOUT_SUMMARY,
     ],
   },
 ];
