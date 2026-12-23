@@ -337,7 +337,7 @@ export const DAY_PASSES: DayPassOption[] = [
       deadline: "2026-12-21T18:30:00+04:00",
       options: [
         "Garden Vegetable Wellington",
-        "Lamb with Mint Sauce on Creamy Pomme Purée",
+        "French Lamb Rack with Lemon and Herbs on Creamy Pomme Purée",
         "Confit of Duck with Orange Sauce and Sautéed Vegetables",
         "Pan-Seared Red Snapper and Prawn on Wilted Spinach and Pomme Purée, with Grilled Vegetables",
       ],
