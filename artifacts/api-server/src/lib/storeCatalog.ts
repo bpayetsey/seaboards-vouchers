@@ -333,7 +333,8 @@ export const DAY_PASSES: DayPassOption[] = [
     childAges: "all ages",
     hours: "Thursday 24 December 2026 · 18:30",
     eventDate: "2026-12-24",
-    eventCapacity: 24,
+    // 24 chairs, less 2 lost to parties of three at a table.
+    eventCapacity: 22,
     eurRate: 82,
     startTime: "18:30",
     preorder: {
