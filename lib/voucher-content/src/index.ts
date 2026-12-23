@@ -786,7 +786,7 @@ export const FESTIVE_SECTIONS: MenuSection[] = [
       dish("Sesame-Seared Tuna on Avocado Salsa, Topped with Tobiko"),
       dish("Teriyaki Beef Maki Roll"),
       dish("Classic Beef Tartare"),
-      dish("Garden Leaves with Fresh Orange, Pomegranate and Red Onion in Citrus Dressing", true),
+      dish("Garden Leaves with Fresh Orange and Red Onion in Citrus Dressing", true),
     ],
   },
   {
