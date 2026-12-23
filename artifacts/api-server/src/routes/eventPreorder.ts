@@ -53,7 +53,7 @@ router.put("/admin/event-preorders/:code", requireStaff, async (req, res) => {
         error:
           result.error === "not_found"
             ? "Booking not found."
-            : "The dishes in each course must add up to the number of guests.",
+            : "The dishes must add up to the number of guests. A dish taken off the menu must be set to 0.",
       });
     }
     return res.json(result);

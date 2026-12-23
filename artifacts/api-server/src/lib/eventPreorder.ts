@@ -185,6 +185,8 @@ export async function savePreorder(
     let total = 0;
     for (const [opt, v] of Object.entries(picks as Record<string, unknown>)) {
       const n = Number(v);
+      // A zero for a dish taken off the menu is how it gets swapped out.
+      if (n === 0 && course.retiredOptions?.includes(opt)) continue;
       if (!course.options.includes(opt) || !Number.isInteger(n) || n < 0) {
         return { error: "invalid" };
       }
