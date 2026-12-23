@@ -79,12 +79,18 @@ function keyFor(courses: PreorderCourse[], course: PreorderCourse, opt: string):
   return courses.length === 1 ? opt : `${course.label}: ${opt}`;
 }
 
+/** A course's current options, plus any retired ones present in `counts`. */
+function shownOptions(course: PreorderCourse, counts: Record<string, number>): string[] {
+  const kept = (course.retiredOptions ?? []).filter((o) => (counts[o] ?? 0) > 0);
+  return [...course.options, ...kept];
+}
+
 /** Stored { key: count } → per-course { option: count } (unknown keys dropped). */
 function courseChoices(raw: unknown, courses: PreorderCourse[]): Record<string, number>[] {
   const src = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   return courses.map((course) => {
     const out: Record<string, number> = {};
-    for (const opt of course.options) {
+    for (const opt of [...course.options, ...(course.retiredOptions ?? [])]) {
       const n = Number(src[keyFor(courses, course, opt)] ?? 0);
       if (Number.isInteger(n) && n > 0) out[opt] = n;
     }
@@ -125,7 +131,7 @@ export async function getPreorder(code: string): Promise<PreorderView | null> {
   const chosen = courseChoices(order.eventPreorder, courses);
   const views = courses.map((c, i) => ({
     label: c.label,
-    options: c.options,
+    options: shownOptions(c, chosen[i]),
     choices: chosen[i],
     complete: guests > 0 && sum(chosen[i]) === guests,
   }));
@@ -272,7 +278,11 @@ export async function listEventPreorders(): Promise<AdminEventPreorders[]> {
       deadline: event.preorder.deadline,
       capacity: event.eventCapacity ?? null,
       guests,
-      courses: courses.map((c, i) => ({ label: c.label, options: c.options, totals: totals[i] })),
+      courses: courses.map((c, i) => ({
+        label: c.label,
+        options: shownOptions(c, totals[i]),
+        totals: totals[i],
+      })),
       missing_guests: missing,
       bookings,
     });

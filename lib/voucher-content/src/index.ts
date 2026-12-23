@@ -851,7 +851,7 @@ export const FESTIVE_SECTIONS: MenuSection[] = [
     title: "Main Course",
     items: [
       dish("Garden Vegetable Wellington", true),
-      dish("Slow-Braised Short Rib with Shiitake on Creamy Pomme Pur\u00e9e"),
+      dish("Lamb with Mint Sauce on Creamy Pomme Pur\u00e9e"),
       dish("Confit of Duck with Orange Sauce and Saut\u00e9ed Vegetables"),
       dish("Pan-Seared Red Snapper and Prawn on Wilted Spinach and Pomme Pur\u00e9e, with Grilled Vegetables"),
     ],

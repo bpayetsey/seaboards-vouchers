@@ -188,6 +188,8 @@ export interface DayPassOption {
 export interface PreorderCourse {
   label: string;
   options: string[];
+  /** Dishes no longer offered, still shown on bookings that already chose them. */
+  retiredOptions?: string[];
 }
 
 /**
@@ -199,12 +201,16 @@ export interface EventPreorder {
   label: string;
   deadline: string;
   options: string[];
+  /** Single-course events: see PreorderCourse.retiredOptions. */
+  retiredOptions?: string[];
   courses?: PreorderCourse[];
 }
 
 /** The courses guests choose ahead, in menu order. */
 export function preorderCourses(p: EventPreorder): PreorderCourse[] {
-  return p.courses?.length ? p.courses : [{ label: p.label, options: p.options }];
+  return p.courses?.length
+    ? p.courses
+    : [{ label: p.label, options: p.options, retiredOptions: p.retiredOptions }];
 }
 
 const NYE_COURSES: PreorderCourse[] = [
@@ -331,10 +337,12 @@ export const DAY_PASSES: DayPassOption[] = [
       deadline: "2026-12-21T18:30:00+04:00",
       options: [
         "Garden Vegetable Wellington",
-        "Slow-Braised Short Rib with Shiitake on Creamy Pomme Purée",
+        "Lamb with Mint Sauce on Creamy Pomme Purée",
         "Confit of Duck with Orange Sauce and Sautéed Vegetables",
         "Pan-Seared Red Snapper and Prawn on Wilted Spinach and Pomme Purée, with Grilled Vegetables",
       ],
+      // Replaced by the lamb on 23 December; bookings that chose it keep it.
+      retiredOptions: ["Slow-Braised Short Rib with Shiitake on Creamy Pomme Purée"],
     },
     desc: "Our festive Christmas Eve set menu at The Seaboards, catered by Ezzy Foods. Seats are limited and prepaid in full to secure your booking.",
     feat: [
