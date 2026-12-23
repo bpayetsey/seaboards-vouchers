@@ -35,6 +35,8 @@ export interface PreorderView {
   open: boolean;
   courses: PreorderCourseView[];
   complete: boolean;
+  /** Courses already on record that the guest page does not list. */
+  noted: string[];
 }
 
 export type PreorderError = "not_found" | "closed" | "invalid";
@@ -151,7 +153,35 @@ export async function getPreorder(code: string): Promise<PreorderView | null> {
     open: Date.now() < new Date(preorder.deadline).getTime(),
     courses: views,
     complete: views.every((v) => v.complete),
+    noted: [],
   };
+}
+
+/** A course this booking ordered a since-removed dish in. */
+function isLocked(course: PreorderCourse, chosen: Record<string, number>): boolean {
+  return (course.retiredOptions ?? []).some((o) => (chosen[o] ?? 0) > 0);
+}
+
+/**
+ * What the guest sees. A dish taken off the menu never appears on the public
+ * page: a course that includes one is shown only as "already noted" and its
+ * stored choices are left exactly as they are.
+ */
+export async function getGuestPreorder(code: string): Promise<PreorderView | null> {
+  const view = await getPreorder(code);
+  const found = await loadByCode(code);
+  if (!view || !found) return view;
+  const courses = preorderCourses(found.preorder);
+  const locked = courses.filter((c, i) => isLocked(c, view.courses[i].choices)).map((c) => c.label);
+  const shown = view.courses
+    .filter((c) => !locked.includes(c.label))
+    .map((c, _i) => ({
+      ...c,
+      options: c.options.filter(
+        (o) => !courses.some((k) => k.retiredOptions?.includes(o)),
+      ),
+    }));
+  return { ...view, courses: shown, noted: locked, complete: shown.every((c) => c.complete) };
 }
 
 /**
@@ -185,6 +215,11 @@ export async function savePreorder(
   }
   const before = courseChoices(order.eventPreorder, courses);
   for (const [index, course] of courses.entries()) {
+    // Guests cannot change a course the public page does not list.
+    if (!opts.staff && isLocked(course, before[index])) {
+      for (const [opt, n] of Object.entries(before[index])) stored[keyFor(courses, course, opt)] = n;
+      continue;
+    }
     // Staff may record only what they know so far; guests choose every course.
     const picks = byCourse[course.label] ?? (opts.staff ? {} : null);
     if (!picks || typeof picks !== "object") return { error: "invalid" };

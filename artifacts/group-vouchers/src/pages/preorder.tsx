@@ -22,6 +22,7 @@ interface PreorderView {
     complete: boolean;
   }[];
   complete: boolean;
+  noted?: string[];
 }
 
 type Counts = Record<string, Record<string, number>>;
@@ -177,6 +178,12 @@ export default function Preorder() {
                 info@theseaboards.com.
               </p>
             )}
+
+            {view.noted?.length ? (
+              <p className="text-sm text-primary text-center mb-6">
+                Your {view.noted.join(" and ").toLowerCase()} choices are already noted.
+              </p>
+            ) : null}
 
             <div className="space-y-8">
               {view.courses.map((course) => {

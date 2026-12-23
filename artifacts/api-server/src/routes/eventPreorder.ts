@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { requireStaff } from "../middlewares/requireStaff";
-import { getPreorder, savePreorder, listEventPreorders } from "../lib/eventPreorder";
+import { getGuestPreorder, savePreorder, listEventPreorders } from "../lib/eventPreorder";
 import { alertStaff } from "../lib/staffAlerts";
 
 const router: IRouter = Router();
@@ -12,7 +12,7 @@ router.get("/event-preorder/:code", async (req, res) => {
   const code = String(req.params.code ?? "").toUpperCase();
   if (!CODE_RE.test(code)) return res.status(404).json({ error: "Booking not found." });
   try {
-    const view = await getPreorder(code);
+    const view = await getGuestPreorder(code);
     if (!view) return res.status(404).json({ error: "Booking not found." });
     return res.json(view);
   } catch (err) {
@@ -47,7 +47,7 @@ router.put("/event-preorder/:code", async (req, res) => {
             .join("; ")}`,
       ),
     });
-    return res.json(result);
+    return res.json(await getGuestPreorder(code));
   } catch (err) {
     req.log.error({ err }, "Failed to save pre-order");
     return res.status(500).json({ error: "Could not save your choices. Please try again." });
