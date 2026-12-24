@@ -178,6 +178,11 @@ export interface DayPassOption {
   eventDate?: string;
   /** Events only: total seats across all bookings (adults + children). */
   eventCapacity?: number;
+  /**
+   * Events only: guests can no longer book (site, chat, partners) and the event
+   * shows as fully booked. Staff can still record a sale within eventCapacity.
+   */
+  salesClosed?: boolean;
   /** Events only: per-guest price when the buyer chooses to pay in euros. */
   eurRate?: number;
   /** Events only: start time on the event date (HH:MM, resort time). */
@@ -378,6 +383,7 @@ export const DAY_PASSES: DayPassOption[] = [
     eventDate: "2026-12-24",
     // 24 chairs, less 2 lost to parties of three at a table.
     eventCapacity: 22,
+    salesClosed: true,
     eurRate: 82,
     startTime: "18:30",
     preorder: {

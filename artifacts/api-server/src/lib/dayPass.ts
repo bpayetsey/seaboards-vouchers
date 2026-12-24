@@ -928,10 +928,17 @@ export async function eventSeatsTaken(productId: string): Promise<number> {
   return Number(booked?.n ?? 0) + Number(held?.n ?? 0);
 }
 
-/** Seats still available for an event, or null if the product isn't an event. */
-export async function eventSeatsLeft(productId: string): Promise<number | null> {
+/**
+ * Seats still available for an event, or null if the product isn't an event.
+ * None are left once sales are closed, except for staff-recorded sales.
+ */
+export async function eventSeatsLeft(
+  productId: string,
+  { staff = false }: { staff?: boolean } = {},
+): Promise<number | null> {
   const opt = getDayPass(productId);
   if (!opt?.eventDate || opt.eventCapacity == null) return null;
+  if (opt.salesClosed && !staff) return 0;
   const taken = await eventSeatsTaken(productId);
   return Math.max(0, opt.eventCapacity - taken);
 }

@@ -133,7 +133,8 @@ export async function createCashBooking(
   const eventDate = getDayPass(input.product_id)?.eventDate ?? null;
   const visitDate = eventDate ?? (datable ? (input.visit_date ?? null) : null);
   if (eventDate) {
-    const left = (await eventSeatsLeft(input.product_id)) ?? 0;
+    const staff = (input.channel ?? "cash") === "cash";
+    const left = (await eventSeatsLeft(input.product_id, { staff })) ?? 0;
     if (pax > left) return { error: "full", remaining: left } as const;
   }
   // No date is fine: the voucher is issued undated and the client calls to pick one.
