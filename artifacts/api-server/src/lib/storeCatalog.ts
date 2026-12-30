@@ -420,8 +420,10 @@ export const DAY_PASSES: DayPassOption[] = [
     startTime: "19:30",
     preorder: {
       label: "Starter, soup, sushi and main course",
-      // 72 hours before the 19:30 start.
-      deadline: "2026-12-28T19:30:00+04:00",
+      // Reopened from 28 December, 19:30 (72 hours before) for late bookings.
+      deadline: "2026-12-31T12:00:00+04:00",
+      // No automatic emails after reopening; staff send the links themselves.
+      reminders: false,
       options: NYE_COURSES.flatMap((c) => c.options),
       courses: NYE_COURSES,
     },
@@ -431,7 +433,7 @@ export const DAY_PASSES: DayPassOption[] = [
       "Seven courses: amuse-bouche, starter, soup, sushi, palate cleanser, main course and dessert",
       "A glass of wine, beer or cocktail with dinner",
       "At midnight: a glass of Moët & Chandon, tropical fruit platter, petit fours and matcha truffles",
-      "Starter, soup, sushi and main course pre-ordered per guest by 28 December, 19:30",
+      "Starter, soup, sushi and main course pre-ordered per guest by 31 December, 12:00",
       "SCR 1,750 or €115 per guest, all ages",
     ],
   },
