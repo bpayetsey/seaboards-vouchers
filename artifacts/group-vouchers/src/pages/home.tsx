@@ -347,7 +347,10 @@ function Storefront({ config }: { config: StorefrontConfig }) {
   // currency the buyer chose for an event.
   const symbol = baseSymbol;
   const paySymbol = payEur ? "\u20ac" : baseSymbol;
-  const eventPasses = config.day_passes.filter((o) => o.eventDate);
+  // A festive dinner with no seats left is not advertised on the front page.
+  const eventPasses = config.day_passes.filter(
+    (o) => o.eventDate && (o.seatsLeft ?? 0) > 0,
+  );
   const regularPasses = config.day_passes.filter((o) => !o.eventDate);
   const dayPax = dayAdults + dayChildren;
 
