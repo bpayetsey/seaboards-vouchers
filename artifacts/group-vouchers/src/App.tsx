@@ -33,6 +33,7 @@ import AdminEmailAudiences from "@/pages/admin/email-audiences";
 import AdminEmailCampaigns from "@/pages/admin/email-campaigns";
 import AdminCorporateLunch from "@/pages/admin/corporate-lunch";
 import AdminFestive from "@/pages/admin/festive";
+import AdminDinnerTimer from "@/pages/admin/dinner-timer";
 import Preorder from "@/pages/preorder";
 import AdminLunchCalendar from "@/pages/admin/lunch-calendar";
 import AdminOfferReport from "@/pages/admin/offer-report";
@@ -254,6 +255,11 @@ function Router() {
       <Route path="/admin">
         <ProtectedAdmin>
           <AdminOverview />
+        </ProtectedAdmin>
+      </Route>
+      <Route path="/admin/dinner-timer">
+        <ProtectedAdmin>
+          <AdminDinnerTimer />
         </ProtectedAdmin>
       </Route>
       <Route path="/admin/festive">
