@@ -416,6 +416,7 @@ export const DAY_PASSES: DayPassOption[] = [
     hours: "Thursday 31 December 2026 · 19:30",
     eventDate: "2026-12-31",
     eventCapacity: 24,
+    salesClosed: true,
     eurRate: 115,
     startTime: "19:30",
     preorder: {
