@@ -124,12 +124,15 @@ export default function AdminDinnerTimer() {
     update(id, (t) => ({ ...t, served: [...t.served, Date.now()] }));
   };
 
-  const dishes = (b: Booking, name: string) => {
+  const lines = (b: Booking, name: string) => {
     const i = ev!.courses.findIndex((c) => c.label === name);
     const list = Object.entries(b.choices[i] ?? {}).map(
       ([dish, n]) => `${n} × ${dish.split(/,| with | in a /)[0]}`,
     );
-    return list.length ? list.join(", ") : "ask the table";
+    const chosen = Object.values(b.choices[i] ?? {}).reduce((a, n) => a + n, 0);
+    if (!chosen) return ["Not chosen: ask the table"];
+    if (chosen < b.guests) list.push(`${b.guests - chosen} still to ask`);
+    return list;
   };
 
   // New Year in Seychelles.
@@ -248,14 +251,29 @@ export default function AdminDinnerTimer() {
                       <div>No more pauses after this one.</div>
                     )}
                   </div>
-                  {r.step > 0 && (
-                    <p className="text-sm mt-1">
-                      {dishes(r.b, STEPS[r.step].name)}
-                      {STEPS[r.step].name === "Main course" && dishes(r.b, "Drink") !== "ask the table"
-                        ? ` · Drinks: ${dishes(r.b, "Drink")}`
-                        : ""}
-                    </p>
-                  )}
+                  {[Math.max(r.step, 1), Math.max(r.step, 1) + 1]
+                    .filter((i) => i < STEPS.length)
+                    .map((i, n) => (
+                      <div key={i} className={n === 0 ? "mt-3" : "mt-2 text-muted-foreground"}>
+                        <div className="text-xs font-bold uppercase tracking-[0.18em] text-accent">
+                          {n === 0 ? "Going out next" : "After that"} · {STEPS[i].name}
+                        </div>
+                        <div className={n === 0 ? "text-lg font-semibold" : "text-sm"}>
+                          {lines(r.b, STEPS[i].name).map((l) => (
+                            <div key={l}>{l}</div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  <details className="mt-3 text-sm">
+                    <summary className="cursor-pointer underline">Their whole order</summary>
+                    {[...STEPS.slice(1).map((s) => s.name), "Drink"].map((name) => (
+                      <div key={name} className="mt-1">
+                        <span className="text-muted-foreground">{name}: </span>
+                        {lines(r.b, name).join(", ")}
+                      </div>
+                    ))}
+                  </details>
                   <button
                     type="button"
                     onClick={() => serve(r.id)}
