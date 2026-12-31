@@ -233,6 +233,21 @@ export default function AdminDinnerTimer() {
                       </span>
                     </div>
                   )}
+                  <div className="mt-2 rounded-md bg-accent/10 px-3 py-2 text-sm">
+                    <div>
+                      {r.step === 0 ? "First pause" : "This pause"}:{" "}
+                      <strong>{saved.gaps[Math.max(r.step, 1)]} min</strong>,{" "}
+                      {STEPS[Math.max(r.step, 1) - 1].name} → {STEPS[Math.max(r.step, 1)].name}
+                    </div>
+                    {Math.max(r.step, 1) + 1 < STEPS.length ? (
+                      <div>
+                        Next pause: <strong>{saved.gaps[Math.max(r.step, 1) + 1]} min</strong>,{" "}
+                        {STEPS[Math.max(r.step, 1)].name} → {STEPS[Math.max(r.step, 1) + 1].name}
+                      </div>
+                    ) : (
+                      <div>No more pauses after this one.</div>
+                    )}
+                  </div>
                   {r.step > 0 && (
                     <p className="text-sm mt-1">
                       {dishes(r.b, STEPS[r.step].name)}
