@@ -41,7 +41,7 @@ router.put("/event-preorder/:code", async (req, res) => {
     void alertStaff({
       subject: `Dinner order: ${result.buyer_name.trim()} (${result.guests} guests), ${result.event_name}`,
       headline: "Dinner order",
-      lines: result.courses.map(
+      lines: result.courses.filter((c) => Object.keys(c.choices).length > 0).map(
         (c) =>
           `${c.label}: ${Object.entries(c.choices)
             .map(([dish, n]) => `${n} x ${dish}`)
@@ -68,7 +68,7 @@ router.put("/admin/event-preorders/:code", requireStaff, async (req, res) => {
             ? "Booking not found."
             : result.error === "sold_out"
               ? "Not enough portions left of one of those dishes."
-              : "A course cannot have more dishes than there are guests.",
+              : "A course has more dishes than this booking can have.",
       });
     }
     return res.json(result);

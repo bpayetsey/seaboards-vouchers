@@ -25,7 +25,12 @@ interface EventPreorders {
   deadline: string;
   capacity: number | null;
   guests: number;
-  courses: { label: string; options: string[]; totals: Record<string, number> }[];
+  courses: {
+    label: string;
+    per_guest?: number;
+    options: string[];
+    totals: Record<string, number>;
+  }[];
   missing_guests: number;
   bookings: Row[];
 }
@@ -110,7 +115,7 @@ function ChoiceEditor({ ev, b, onSaved }: { ev: EventPreorders; b: Row; onSaved:
       {ev.courses.map((c, i) => (
         <div key={c.label} className="space-y-1.5">
           <div className="text-xs font-bold uppercase tracking-[0.18em] text-accent">
-            {c.label} · {Object.values(counts[i] ?? {}).reduce((a, n) => a + n, 0)} of {b.guests}
+            {c.label} · {Object.values(counts[i] ?? {}).reduce((a, n) => a + n, 0)} of {b.guests * (c.per_guest ?? 1)}
           </div>
           {c.options.map((o) => (
             <label key={o} className="flex items-center justify-between gap-4 text-sm">

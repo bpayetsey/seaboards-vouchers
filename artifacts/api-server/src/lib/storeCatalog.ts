@@ -204,6 +204,10 @@ export interface PreorderCourse {
   plainKeys?: boolean;
   /** Portions the kitchen has, for dishes that can run out: { dish: total }. */
   stock?: Record<string, number>;
+  /** Taken by staff at the table: never on the guest page, never "missing". */
+  staffOnly?: boolean;
+  /** How many dishes of this course each guest can have (default 1). */
+  perGuest?: number;
 }
 
 /**
@@ -298,6 +302,35 @@ const NYE_COURSES: PreorderCourse[] = [
       "Mushroom & Truffle Risotto (vegetarian)",
     ],
   },
+];
+
+const atTable = (label: string, options: string[], perGuest?: number): PreorderCourse => ({
+  label,
+  options,
+  staffOnly: true,
+  ...(perGuest ? { perGuest } : {}),
+});
+
+/** New Year's Eve in menu order, including what staff take at the table. */
+const NYE_SERVICE_COURSES: PreorderCourse[] = [
+  atTable(
+    "Amuse-bouche",
+    [
+      "Salmon Nigiri & Dragon Roll",
+      "Caprese Crostini (vegetarian)",
+      "Marinated Mussel with Crushed Avocado and Tobiko",
+      "Beef Rellena with Crisp Pancetta",
+    ],
+    4,
+  ),
+  ...NYE_COURSES.slice(0, 3),
+  atTable("Palate cleanser", ["Champagne & Mango Granita", "Pineapple & Mint Sorbet"]),
+  ...NYE_COURSES.slice(3),
+  atTable("Dessert", [
+    "Chocolate Fondant with Vanilla Bean Ice Cream and Fresh Strawberries",
+    "Mango & Passion Fruit Pavlova with Passion Fruit Coulis",
+  ]),
+  atTable("Drink", ["Wine", "Beer", "Cocktail"]),
 ];
 
 /**
@@ -426,7 +459,7 @@ export const DAY_PASSES: DayPassOption[] = [
       // No automatic emails after reopening; staff send the links themselves.
       reminders: false,
       options: NYE_COURSES.flatMap((c) => c.options),
-      courses: NYE_COURSES,
+      courses: NYE_SERVICE_COURSES,
     },
     desc: "Our seven-course New Year's Eve gala menu at The Seaboards, catered by Ezzy Foods. Seats are limited and prepaid in full to secure your booking.",
     feat: [

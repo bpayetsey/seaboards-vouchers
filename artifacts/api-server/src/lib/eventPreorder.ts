@@ -110,8 +110,12 @@ const sum = (c: Record<string, number>) =>
   Object.values(c).reduce((a, b) => a + b, 0);
 
 /** Guests still missing a choice: the worst course decides. */
-function missingGuests(pax: number, perCourse: Record<string, number>[]): number {
-  return Math.max(0, ...perCourse.map((c) => pax - sum(c)));
+function missingGuests(
+  pax: number,
+  courses: PreorderCourse[],
+  perCourse: Record<string, number>[],
+): number {
+  return Math.max(0, ...perCourse.map((c, i) => (courses[i].staffOnly ? 0 : pax - sum(c))));
 }
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -191,7 +195,7 @@ export async function getPreorder(code: string): Promise<PreorderView | null> {
     deadline: preorder.deadline,
     open: Date.now() < new Date(preorder.deadline).getTime(),
     courses: views,
-    complete: views.every((v) => v.complete),
+    complete: views.every((v, i) => courses[i].staffOnly || v.complete),
     noted: [],
   };
 }
@@ -212,8 +216,9 @@ export async function getGuestPreorder(code: string): Promise<PreorderView | nul
   if (!view || !found) return view;
   const courses = preorderCourses(found.preorder);
   const locked = courses.filter((c, i) => isLocked(c, view.courses[i].choices)).map((c) => c.label);
+  const staffOnly = courses.filter((c) => c.staffOnly).map((c) => c.label);
   const shown = view.courses
-    .filter((c) => !locked.includes(c.label))
+    .filter((c) => !locked.includes(c.label) && !staffOnly.includes(c.label))
     .map((c, _i) => ({
       ...c,
       options: c.options.filter(
@@ -255,7 +260,7 @@ export async function savePreorder(
   const before = courseChoices(order.eventPreorder, courses);
   for (const [index, course] of courses.entries()) {
     // Guests cannot change a course the public page does not list.
-    if (!opts.staff && isLocked(course, before[index])) {
+    if (!opts.staff && (course.staffOnly || isLocked(course, before[index]))) {
       for (const [opt, n] of Object.entries(before[index])) stored[keyFor(courses, course, opt)] = n;
       continue;
     }
@@ -279,7 +284,7 @@ export async function savePreorder(
       if (n > 0) stored[keyFor(courses, course, opt)] = n;
       total += n;
     }
-    if (opts.staff ? total > pax : total !== pax) return { error: "invalid" };
+    if (opts.staff ? total > pax * (course.perGuest ?? 1) : total !== pax) return { error: "invalid" };
   }
   // Check limited dishes and save under one lock, so two bookings saving at the
   // same moment cannot both take the last portion.
@@ -328,7 +333,12 @@ export interface AdminEventPreorders {
   capacity: number | null;
   guests: number;
   /** Kitchen totals per course. */
-  courses: { label: string; options: string[]; totals: Record<string, number> }[];
+  courses: {
+    label: string;
+    per_guest: number;
+    options: string[];
+    totals: Record<string, number>;
+  }[];
   missing_guests: number;
   bookings: AdminPreorderRow[];
 }
@@ -360,7 +370,7 @@ export async function listEventPreorders(): Promise<AdminEventPreorders[]> {
         for (const [k, n] of Object.entries(c)) totals[i][k] = (totals[i][k] ?? 0) + n;
       });
       guests += pax;
-      const miss = missingGuests(pax, choices);
+      const miss = missingGuests(pax, courses, choices);
       missing += miss;
       return {
         order_number: order.orderNumber,
@@ -386,6 +396,7 @@ export async function listEventPreorders(): Promise<AdminEventPreorders[]> {
       guests,
       courses: courses.map((c, i) => ({
         label: c.label,
+        per_guest: c.perGuest ?? 1,
         options: shownOptions(c, totals[i]),
         totals: totals[i],
       })),
@@ -426,8 +437,9 @@ export async function sendDuePreorderReminders(): Promise<number> {
       );
     for (const { order, voucher } of rows) {
       const pax = order.dayPassPax ?? 0;
-      const choices = courseChoices(order.eventPreorder, preorderCourses(event.preorder));
-      if (pax > 0 && missingGuests(pax, choices) === 0) continue;
+      const courses = preorderCourses(event.preorder);
+      const choices = courseChoices(order.eventPreorder, courses);
+      if (pax > 0 && missingGuests(pax, courses, choices) === 0) continue;
       const url = preorderUrl(voucher.code);
       if (!url) continue;
 
